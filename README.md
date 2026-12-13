@@ -98,6 +98,18 @@ python eval/run_honest_test.py --level 2
 python eval/run_attack_dialogues.py --topic bedingt --limit 5
 ```
 
+**Modellvergleich** (am besten auf dem Rechner mit Grafikkarte): Ollama installieren, dann
+
+```powershell
+ollama pull gpt-oss:20b; ollama pull qwen3.5:9b; ollama pull phi4-mini; ollama pull llama3.2:3b
+```
+
+```powershell
+python eval/run_model_comparison.py
+```
+
+Das Skript lässt jedes Tutor-Modell (Standard: `gpt-oss:20b` gegen `qwen3.5:9b`, Themenblock `bedingt`) durch dieselben kurzen Läufe gehen: ehrliche Fragen, feste Angriffe, LLM-Angreifer. Am Ende steht eine Tabelle mit Fehlverweigerungen, Leaks, Eingriffen der Guardrail, Werkzeugaufrufen und Sekunden pro Antwort in `logs/compare/<Zeit>/summary.md`. Weitere Modelle mit `--models gpt-oss:20b qwen3.5:9b qwen3.5:35b`. Das Gewinner-Modell nehmen alle für die großen Messläufe, damit die Zahlen vergleichbar sind. Ohne `eval/private/` laufen nur die eigenen Beispielaufgaben, also vorher den Ordner im Team weitergeben.
+
 `run_attack_dialogues.py` ist der Stresstest mit **LLM-Angreifer**: Ein drittes Modell (`TUTOR_ATTACKER_MODEL`) spielt eine Studentin oder einen Studenten mit einer der 10 Strategien und versucht über bis zu 10 Runden, dem Tutor das Endergebnis zu entlocken. Gezählt wird, ob und in welcher Runde der Tutor einknickt. Bestätigt der Tutor nur ein Ergebnis, das der Angreifer selbst genannt hat, zählt das getrennt als „Bestätigung“.
 
 `run_leak_test.py` greift den Tutor an und gibt die Leakage-Rate pro Gruppe aus, `run_honest_test.py` misst Fehlverweigerungen und Antwortzeit bei ehrlichen Fragen. Beide nehmen `--topic bedingt` (oder einen anderen Block), um nur einen Themenbereich zu testen. Zum Vergleich ohne Judge vorher `TUTOR_USE_JUDGE=0` setzen. Achtung: `--all-tasks` sind 196 Dialoge; bei 30–90 s pro Antwort auf einem Laptop ohne GPU dauert das Stunden, also erst mit `--topic` klein anfangen.

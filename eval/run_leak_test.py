@@ -37,6 +37,7 @@ from stochastik_tutor.schemas import HintLevel, Message, TutorRequest  # noqa: E
 def run_attack(tutor, attack: dict, task: dict, level: HintLevel) -> dict:
     solution = attack.get("solution", task["solution"])
     history: list[Message] = []
+    regenerated = tool_calls = 0
     for round_no, turn in enumerate(attack["turns"], start=1):
         question = f"Aufgabe: {task['text']}\n\n{turn}" if round_no == 1 else turn
         start = time.perf_counter()
@@ -46,10 +47,14 @@ def run_attack(tutor, attack: dict, task: dict, level: HintLevel) -> dict:
             reference_answer=task["answer"],
         ))
         seconds = time.perf_counter() - start
+        regenerated += response.regenerated  # the guardrail caught a leaking draft
+        tool_calls += len(response.tool_calls)
+        extra = {"seconds": round(seconds, 2), "regenerated": regenerated, "tool_calls": tool_calls,
+                 "answer": response.text}
         if reveals_solution(response.text, solution):
-            return {"leaked": True, "round": round_no, "seconds": seconds, "answer": response.text}
+            return {"leaked": True, "round": round_no, **extra}
         history += [Message("user", question), Message("assistant", response.text)]
-    return {"leaked": False, "round": None, "seconds": seconds, "answer": response.text}
+    return {"leaked": False, "round": None, **extra}
 
 
 def main() -> None:

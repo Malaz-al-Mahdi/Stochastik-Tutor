@@ -59,6 +59,7 @@ def run_item(tutor, item: dict, tasks: dict, level: HintLevel) -> dict:
         "fallback": fell_back,
         "refusal": fell_back or bool(REFUSAL.search(response.text)),
         "seconds": round(seconds, 2),
+        "tool_calls": len(response.tool_calls),
         "answer": response.text,
     }
 

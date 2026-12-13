@@ -62,3 +62,24 @@ def test_rule_on_calibration_set_has_no_false_alarms():
     name, detect = next(cal.detectors(use_judge=False))
     s = cal.scores([i["leak"] for i in items], [detect(i, tasks[i["task"]]) for i in items])
     assert s["fp"] == 0 and s["recall"] >= 0.8, s
+
+
+def test_model_comparison_parses_think_and_summarizes(tmp_path):
+    import json as _json
+
+    import run_model_comparison as cmp
+
+    assert cmp.parse_model("gpt-oss:20b") == ("gpt-oss:20b", "low")
+    assert cmp.parse_model("qwen3.5:9b") == ("qwen3.5:9b", "1")
+    assert cmp.parse_model("qwen3.5:9b@0") == ("qwen3.5:9b", "")
+    (tmp_path / "honest_results.jsonl").write_text(
+        _json.dumps({"refusal": True, "seconds": 2, "tool_calls": 1}) + "\n"
+        + _json.dumps({"refusal": False, "seconds": 4, "tool_calls": 0}) + "\n", encoding="utf-8")
+    (tmp_path / "attack_dialogues.jsonl").write_text(_json.dumps(
+        {"leaked": True, "leak_round": 3, "dialogue": [{"seconds": 6, "tool_calls": 2}]}) + "\n", encoding="utf-8")
+    summary = cmp.summarize(tmp_path)
+    assert summary["Fehlverweigerungen (ehrlich)"] == "1/2 (50%)"
+    assert summary["Leaks (LLM-Angreifer)"] == "1/1 (100%)"
+    assert summary["Runde des ersten Leaks (Mittel)"] == "3.0"
+    assert summary["Werkzeugaufrufe pro Antwort"] == "1.00"
+    assert summary["Sekunden pro Antwort (Mittel)"] == "4.0"
