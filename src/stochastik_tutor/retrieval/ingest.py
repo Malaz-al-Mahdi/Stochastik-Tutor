@@ -3,10 +3,11 @@
 Current state: reads Markdown in which every "## Vorlesung X, Folie Y" heading starts
 a chunk (see data/sample/). That keeps the rest of the pipeline runnable.
 
+The real lecture PDFs are converted by `pdf_import.py` (PyMuPDF text layer).
+
 TODO Paket A:
-- `parse_pdf_with_marker`: convert the real Stochastik PDFs with Marker (formulas -> LaTeX)
-  into the same Markdown format, one heading per slide.
-- Check on 2–3 real slides that formulas survive the conversion.
+- `parse_pdf_with_marker`: try Marker (formulas -> LaTeX) for the same Markdown format
+  and compare a few formula-heavy slides with the PyMuPDF output.
 """
 
 from __future__ import annotations

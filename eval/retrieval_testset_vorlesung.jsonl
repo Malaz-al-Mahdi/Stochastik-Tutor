@@ -1,0 +1,8 @@
+{"question": "Wie wende ich die Bayes-Formel bei einem Test auf eine Krankheit an?", "expected": ["v3-f8"]}
+{"question": "Was bedeutet es, dass zwei Ereignisse unabhängig sind?", "expected": ["v4-f2", "v3-f11", "v3-f12"]}
+{"question": "Wie berechne ich den Erwartungswert einer binomialverteilten Zufallsvariable?", "expected": ["v11-f11", "v12-f6"]}
+{"question": "Was sagt die Tschebyscheff-Ungleichung?", "expected": ["v17-f2", "v15-f15", "v16-f7"]}
+{"question": "Wie funktioniert die Maximum-Likelihood-Schätzung?", "expected": ["v21-f2", "v21-f3"]}
+{"question": "Was ist eine stationäre Verteilung einer Markov-Kette?", "expected": ["v26-f10"]}
+{"question": "Wie standardisiere ich eine normalverteilte Zufallsvariable?", "expected": ["v15-f12", "v16-f4"]}
+{"question": "Was ist ein Fehler erster Art beim Hypothesentest?", "expected": ["v24-f6"]}

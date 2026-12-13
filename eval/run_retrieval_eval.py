@@ -1,6 +1,9 @@
 """Retrieval quality: is the right slide among the top k results?
 
-    python eval/run_retrieval_eval.py --k 3
+    python eval/run_retrieval_eval.py --k 3                                          # sample data
+    python eval/run_retrieval_eval.py --testset eval/retrieval_testset_vorlesung.jsonl  # real slides
+
+The real-slide test set needs the imported lectures in data/processed (pdf_import.py).
 
 TODO Paket A: replace the sample questions with 20–30 questions about the real slides
 and compare BM25 with the hybrid retriever.
@@ -33,11 +36,11 @@ def hit_at_k(retriever, testset: list[dict], k: int) -> tuple[float, list[dict]]
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--k", type=int, default=3)
+    parser.add_argument("--testset", type=Path, default=ROOT / "eval" / "retrieval_testset.jsonl")
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
 
-    testset = [json.loads(line) for line in
-               (ROOT / "eval" / "retrieval_testset.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
+    testset = [json.loads(line) for line in args.testset.read_text(encoding="utf-8").splitlines() if line.strip()]
     retriever = BM25Retriever(load_corpus(get_settings().data_dir))
     score, misses = hit_at_k(retriever, testset, args.k)
     print(f"hit@{args.k}: {score:.0%} ({len(testset) - len(misses)}/{len(testset)})")

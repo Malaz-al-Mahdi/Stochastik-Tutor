@@ -27,6 +27,16 @@ ollama pull qwen2.5:3b
 ollama pull phi3.5
 ```
 
+## Echte Vorlesungsfolien einlesen
+
+Die Vorlesungs-PDFs (`VL1.pdf` … `VL28.pdf`) aus Moodle nach `data/raw/vorlesungen/` legen, dann:
+
+```powershell
+python -m stochastik_tutor.retrieval.pdf_import
+```
+
+Das erzeugt pro Vorlesung eine Datei in `data/processed/` mit einem Abschnitt pro Folie. Die Foliennummer kommt aus der Fußzeile der Folie. Ab dann nutzt der Tutor die echten Folien statt der Beispieldaten. Die Folien selbst bleiben lokal und kommen nicht ins Repo.
+
 ## Starten
 
 ```powershell
@@ -89,6 +99,10 @@ Jede `TODO Paket X`-Notiz im Code gehört zum jeweiligen Paket.
 
 ## Bekannte Grenzen des Gerüsts
 
-- Der BM25-Retriever kennt keine Wortformen: "standardisiere" findet "Standardisierung" nicht. Das soll der Hybrid-Retriever lösen.
+- Mit den echten Folien findet der BM25-Retriever bei 6 von 8 Testfragen die richtige Folie unter den ersten drei (`eval/retrieval_testset_vorlesung.jsonl`). Er scheitert an Wortformen ("binomialverteilten" gegenüber "Binomialverteilung"). Außerdem bevorzugt er die Inhaltsfolien am Anfang jeder Vorlesung. Beides soll der Hybrid-Retriever verbessern.
+- Formeln verlieren beim PDF-Import ihr Layout: Brüche stehen über mehrere Zeilen verteilt, und $B^c$ wird zu `Bc`. Marker könnte das besser.
+- Viele Folien kündigen Beispiele nur an ("(Beispiel 2.8 …)"). Durchgerechnet wurden sie an der Tafel, deshalb fehlen sie im Material.
+- Auf vier Titelfolien passt die Vorlesungsnummer nicht zum Dateinamen (VL7, VL18, VL20, VL26). Zitiert wird nach dem Dateinamen. VL23 fehlt im Download.
+- Wiederholungsfolien ("Erinnerung") kommen in mehreren Vorlesungen vor und erscheinen deshalb als doppelte Treffer.
 - Die Regel im Guardrail erkennt nur Zahlen. Ein Ergebnis in Worten ("etwa ein Sechstel") findet nur der Judge.
 - Ohne bekanntes Endergebnis prüft der Judge jede Antwort, was Antwortzeit kostet.
