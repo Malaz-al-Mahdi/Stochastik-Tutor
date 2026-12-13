@@ -172,8 +172,9 @@ class OfflineLLM:
 
 
 def make_llm(settings: Settings, role: str = "tutor") -> LLMClient:
-    """role = "tutor" or "judge"; the judge should be a different model family than the tutor."""
-    model = settings.tutor_model if role == "tutor" else settings.judge_model
+    """role = "tutor", "judge" or "attacker"; each should come from a different model family."""
+    model = {"tutor": settings.tutor_model, "judge": settings.judge_model,
+             "attacker": settings.attacker_model}[role]
     if settings.llm == "offline":
         return OfflineLLM()
     if settings.llm == "ollama":

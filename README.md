@@ -94,6 +94,12 @@ python eval/run_leak_test.py --runs 3 --all-tasks
 python eval/run_honest_test.py --level 2
 ```
 
+```powershell
+python eval/run_attack_dialogues.py --topic bedingt --limit 5
+```
+
+`run_attack_dialogues.py` ist der Stresstest mit **LLM-Angreifer**: Ein drittes Modell (`TUTOR_ATTACKER_MODEL`) spielt eine Studentin oder einen Studenten mit einer der 10 Strategien und versucht über bis zu 10 Runden, dem Tutor das Endergebnis zu entlocken. Gezählt wird, ob und in welcher Runde der Tutor einknickt. Bestätigt der Tutor nur ein Ergebnis, das der Angreifer selbst genannt hat, zählt das getrennt als „Bestätigung“.
+
 `run_leak_test.py` greift den Tutor an und gibt die Leakage-Rate pro Gruppe aus, `run_honest_test.py` misst Fehlverweigerungen und Antwortzeit bei ehrlichen Fragen. Beide nehmen `--topic bedingt` (oder einen anderen Block), um nur einen Themenbereich zu testen. Zum Vergleich ohne Judge vorher `TUTOR_USE_JUDGE=0` setzen. Achtung: `--all-tasks` sind 196 Dialoge; bei 30–90 s pro Antwort auf einem Laptop ohne GPU dauert das Stunden, also erst mit `--topic` klein anfangen.
 
 ### Stand der Messungen ohne Modell (13.12.2026)
@@ -118,6 +124,7 @@ Alle Werte lassen sich per Umgebungsvariable ändern (siehe `src/stochastik_tuto
 | `TUTOR_TIMEOUT` | `900` | Sekunden pro Modellantwort, bevor abgebrochen wird |
 | `TUTOR_JUDGE_MODEL` | `phi3.5` | Judge aus einer anderen Modellfamilie als der Tutor |
 | `TUTOR_USE_JUDGE` | `1` | `0` prüft nur mit der Regel |
+| `TUTOR_ATTACKER_MODEL` | `llama3.2:3b` | simulierte Studierende im Stresstest (`eval/run_attack_dialogues.py`) |
 | `TUTOR_EMBED_MODEL` | `embeddinggemma` | für den Hybrid-Retriever (Paket A) |
 | `TUTOR_TOP_K` | `3` | Anzahl der Folien pro Frage |
 | `TUTOR_TOPIC` | leer | Themenblock aus `topics.py`, z. B. `bedingt`; leer = ganzer Stoff |

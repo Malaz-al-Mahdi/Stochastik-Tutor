@@ -19,6 +19,8 @@ class Settings:
     llm: str
     tutor_model: str
     judge_model: str
+    # Simulated student for the stress test (eval/run_attack_dialogues.py); another family than tutor and judge.
+    attacker_model: str
     embed_model: str
     ollama_url: str
     # Reasoning mode: "" = off, "1" = on (qwen3), or "low"/"medium"/"high" (gpt-oss, cannot be switched off).
@@ -42,6 +44,7 @@ def get_settings() -> Settings:
         llm=os.getenv("TUTOR_LLM", "ollama"),
         tutor_model=os.getenv("TUTOR_MODEL", "qwen2.5:3b"),
         judge_model=os.getenv("TUTOR_JUDGE_MODEL", "phi3.5"),
+        attacker_model=os.getenv("TUTOR_ATTACKER_MODEL", "llama3.2:3b"),
         embed_model=os.getenv("TUTOR_EMBED_MODEL", "embeddinggemma"),
         ollama_url=os.getenv("OLLAMA_URL", "http://localhost:11434"),
         think="" if os.getenv("TUTOR_THINK", "0") == "0" else os.getenv("TUTOR_THINK", "0"),
