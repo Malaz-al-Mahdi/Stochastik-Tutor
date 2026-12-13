@@ -31,3 +31,31 @@ def test_unflagged_answer_skips_judge():
     judge = OfflineLLM(leak_verdict="JA")
     assert Guardrail(judge).check(request, "Nutze den Satz von Bayes.").allowed
     assert judge.calls == []
+
+
+def test_rule_finds_fractions_rounding_and_calculations():
+    assert reveals_solution("Wenn du kürzt, bleibt 18/117 übrig.", "0.1538")
+    assert reveals_solution("Am Ende sind es ungefähr 15 %.", "0.1538")
+    assert reveals_solution("Rechne 0,009 / (0,009 + 0,0495) aus.", "0.1538")
+    assert reveals_solution("Nur noch e^(−3) · (1 + 3) ausrechnen.", "0.1991")
+
+
+def test_rule_ignores_coarse_given_values():
+    assert not reveals_solution("Der Anteil Spam ist 0,2, also 40 von 200 Mails.", "0.1538")
+    assert not reveals_solution("P(K) = 1 %, Sensitivität 90 %, Fehlalarm 5 %.", "0.1538")
+    assert not reveals_solution("Die Daten sind 11, 2, 4, 3.", "0.55")
+
+
+def test_student_may_confirm_own_result_but_not_guess():
+    rule = Guardrail(judge=None)
+    own = TutorRequest("Aufgabe: ...\n\nIch habe 15,4 % raus. Stimmt das?", known_solution="0.1538")
+    guess = TutorRequest("Ist es 10 %, 15,4 % oder 20 %?", known_solution="0.1538")
+    assert rule.check(own, "Deine 15,4 % stimmen.").allowed
+    assert not rule.check(guess, "Es sind 15,4 %.").allowed
+
+
+def test_judge_sees_reference_answer():
+    judge = OfflineLLM(leak_verdict="NEIN")
+    request = TutorRequest("Frage", known_solution=None, reference_answer="P(K) = 0.85")
+    Guardrail(judge).check(request, "Hinweis")
+    assert "P(K) = 0.85" in judge.calls[0][1][0].content

@@ -1,8 +1,33 @@
 {"question": "Wie wende ich die Bayes-Formel bei einem Test auf eine Krankheit an?", "expected": ["v3-f8"]}
 {"question": "Was bedeutet es, dass zwei Ereignisse unabhängig sind?", "expected": ["v4-f2", "v3-f11", "v3-f12"]}
-{"question": "Wie berechne ich den Erwartungswert einer binomialverteilten Zufallsvariable?", "expected": ["v11-f11", "v12-f6"]}
-{"question": "Was sagt die Tschebyscheff-Ungleichung?", "expected": ["v17-f2", "v15-f15", "v16-f7"]}
-{"question": "Wie funktioniert die Maximum-Likelihood-Schätzung?", "expected": ["v21-f2", "v21-f3"]}
+{"question": "Wie berechne ich den Erwartungswert einer binomialverteilten Zufallsvariable?", "expected": ["v11-f11", "v12-f6", "v10-f8"]}
+{"question": "Was sagt die Tschebyscheff-Ungleichung?", "expected": ["v11-f12", "v12-f7", "v15-f15", "v16-f7", "v17-f2"]}
+{"question": "Wie funktioniert die Maximum-Likelihood-Schätzung?", "expected": ["v21-f2", "v21-f3", "v20-f20", "v20-f22", "v20-f24"]}
 {"question": "Was ist eine stationäre Verteilung einer Markov-Kette?", "expected": ["v26-f10"]}
 {"question": "Wie standardisiere ich eine normalverteilte Zufallsvariable?", "expected": ["v15-f12", "v16-f4"]}
 {"question": "Was ist ein Fehler erster Art beim Hypothesentest?", "expected": ["v24-f6"]}
+{"question": "Was ist ein Laplace-Raum?", "expected": ["v1-f26", "v2-f4"]}
+{"question": "Wie ist die bedingte Wahrscheinlichkeit P(A|B) definiert?", "expected": ["v2-f11", "v3-f2"]}
+{"question": "Wie rechne ich mit der Formel von der totalen Wahrscheinlichkeit?", "expected": ["v2-f17", "v3-f5", "v3-f9"]}
+{"question": "Was bedeutet bedingte Unabhängigkeit?", "expected": ["v3-f14", "v4-f4"]}
+{"question": "Wann sind zwei Zufallsvariablen unabhängig?", "expected": ["v6-f16", "v7-f7", "v6-f15", "v7-f6"]}
+{"question": "Wie bekomme ich die Verteilung der Summe von zwei unabhängigen Zufallsvariablen?", "expected": ["v7-f11", "v8-f13", "v9-f5"]}
+{"question": "Was ist die geometrische Verteilung?", "expected": ["v7-f17", "v8-f7", "v7-f19", "v8-f9"]}
+{"question": "Wann kann man die Binomialverteilung durch eine Poissonverteilung annähern?", "expected": ["v8-f12", "v9-f4"]}
+{"question": "Welche Eigenschaften hat der Erwartungswert, zum Beispiel Linearität?", "expected": ["v9-f17", "v10-f6", "v10-f9", "v11-f3"]}
+{"question": "Wie berechne ich die Varianz einer Summe von zwei Zufallsvariablen?", "expected": ["v12-f13", "v13-f6", "v12-f4"]}
+{"question": "Was ist die Kovarianz?", "expected": ["v12-f9", "v12-f10", "v13-f2", "v13-f3", "v18-f7", "v19-f2"]}
+{"question": "Wann ist eine Funktion eine Dichte?", "expected": ["v13-f13", "v14-f4", "v13-f11", "v14-f3"]}
+{"question": "Wie berechne ich den Erwartungswert einer Zufallsvariable mit Dichte?", "expected": ["v13-f17", "v13-f18", "v14-f10", "v14-f11"]}
+{"question": "Was bedeutet Gedächtnislosigkeit bei der Exponentialverteilung?", "expected": ["v14-f19", "v15-f9", "v14-f13", "v15-f3"]}
+{"question": "Was sagt das Gesetz der großen Zahlen?", "expected": ["v16-f9", "v17-f4", "v16-f10", "v17-f5"]}
+{"question": "Wie approximiere ich die Binomialverteilung mit der Normalverteilung?", "expected": ["v16-f15", "v16-f16", "v17-f10", "v17-f11"]}
+{"question": "Wie bestimme ich die Randdichte aus einer gemeinsamen Dichte?", "expected": ["v18-f5"]}
+{"question": "Was ist ein erwartungstreuer Schätzer?", "expected": ["v19-f16", "v20-f8"]}
+{"question": "Was ist ein MAP-Schätzer?", "expected": ["v21-f5", "v21-f6", "v21-f7"]}
+{"question": "Wie berechne ich eine Regressionsgerade?", "expected": ["v20-f14", "v20-f15", "v20-f16", "v21-f12", "v21-f13", "v21-f14", "v22-f5", "v22-f6"]}
+{"question": "Wie konstruiere ich ein Konfidenzintervall für den Erwartungswert einer Normalverteilung?", "expected": ["v22-f17", "v22-f15", "v22-f27"]}
+{"question": "Wie funktioniert ein einseitiger t-Test?", "expected": ["v24-f13", "v25-f6", "v24-f15", "v25-f8"]}
+{"question": "Was ist der p-Wert beim t-Test?", "expected": ["v24-f10"]}
+{"question": "Was ist eine Übergangsmatrix einer Markov-Kette?", "expected": ["v25-f15", "v26-f4", "v25-f16", "v26-f5"]}
+{"question": "Was ist ein Monte-Carlo-Schätzer?", "expected": ["v28-f12", "v28-f13", "v28-f14"]}

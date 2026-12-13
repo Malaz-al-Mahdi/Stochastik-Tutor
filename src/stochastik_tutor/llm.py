@@ -2,6 +2,9 @@
 
 Every client implements `complete(system, messages) -> str`. The tutor and the
 judge get separate client objects, so they can run different models.
+
+Tool calling: pass `tools` (specs from tools/registry.py) and `run_tool`. The client then
+lets the model call tools until it writes a normal answer, and records every call in `trace`.
 """
 
 from __future__ import annotations
@@ -9,14 +12,19 @@ from __future__ import annotations
 import json
 import urllib.error
 import urllib.request
-from typing import Protocol
+from typing import Callable, Protocol
 
 from .config import Settings
 from .schemas import Message
 
+ToolRunner = Callable[[str, dict], str]
+MAX_TOOL_ROUNDS = 5
+
 
 class LLMClient(Protocol):
-    def complete(self, system: str, messages: list[Message], max_tokens: int = 2000) -> str: ...
+    def complete(self, system: str, messages: list[Message], max_tokens: int = 2000,
+                 tools: list[dict] | None = None, run_tool: ToolRunner | None = None,
+                 trace: list[dict] | None = None) -> str: ...
 
 
 class OllamaClient:
@@ -26,23 +34,14 @@ class OllamaClient:
     Uses only the standard library, so there is no extra dependency.
     """
 
-    def __init__(self, model: str, base_url: str = "http://localhost:11434", think: bool = False,
-                 timeout: float = 300.0) -> None:
+    def __init__(self, model: str, base_url: str = "http://localhost:11434", think: str = "",
+                 timeout: float = 900.0) -> None:
         self.model = model
         self.base_url = base_url.rstrip("/")
         self.think = think
         self.timeout = timeout
 
-    def complete(self, system: str, messages: list[Message], max_tokens: int = 2000) -> str:
-        payload = {
-            "model": self.model,
-            "messages": [{"role": "system", "content": system}]
-            + [{"role": m.role, "content": m.content} for m in messages],
-            "stream": False,
-            "options": {"num_predict": max_tokens},
-        }
-        if self.think:
-            payload["think"] = True  # the thinking text comes back separately and is not shown
+    def _post(self, payload: dict) -> dict:
         request = urllib.request.Request(
             f"{self.base_url}/api/chat",
             data=json.dumps(payload).encode("utf-8"),
@@ -50,13 +49,58 @@ class OllamaClient:
         )
         try:
             with urllib.request.urlopen(request, timeout=self.timeout) as response:
-                data = json.loads(response.read().decode("utf-8"))
+                return json.loads(response.read().decode("utf-8"))
+        except urllib.error.HTTPError as error:
+            detail = error.read().decode("utf-8", errors="replace")
+            raise RuntimeError(f"Ollama-Fehler {error.code}: {detail}") from error
         except urllib.error.URLError as error:
             raise RuntimeError(
                 f"Ollama unter {self.base_url} nicht erreichbar. Läuft `ollama serve`, "
                 f"und ist das Modell mit `ollama pull {self.model}` geladen?"
             ) from error
-        return data["message"]["content"].strip()
+
+    def complete(self, system: str, messages: list[Message], max_tokens: int = 2000,
+                 tools: list[dict] | None = None, run_tool: ToolRunner | None = None,
+                 trace: list[dict] | None = None) -> str:
+        chat: list[dict] = [{"role": "system", "content": system}]
+        chat += [{"role": m.role, "content": m.content} for m in messages]
+        payload = {"model": self.model, "messages": chat, "stream": False, "options": {"num_predict": max_tokens}}
+        if self.think:
+            # The thinking text comes back separately and is not shown. gpt-oss wants a level.
+            payload["think"] = True if self.think == "1" else self.think
+        if tools and run_tool:
+            payload["tools"] = tools
+
+        for _ in range(MAX_TOOL_ROUNDS + 1):
+            try:
+                data = self._post(payload)
+            except RuntimeError as error:
+                if "tools" in payload and "does not support tools" in str(error):
+                    del payload["tools"]  # model without tool support: answer without tools
+                    continue
+                raise
+            message = data["message"]
+            calls = message.get("tool_calls") or []
+            if not calls or "tools" not in payload:
+                break
+            chat.append(message)  # keep thinking and tool calls, the model needs them in the next round
+            for call in calls:
+                name = call["function"]["name"]
+                arguments = call["function"].get("arguments") or {}
+                result = run_tool(name, arguments)
+                if trace is not None:
+                    trace.append({"tool": name, "arguments": arguments, "result": result})
+                chat.append({"role": "tool", "tool_name": name, "content": result})
+        else:
+            raise RuntimeError(f"{self.model} hat nach {MAX_TOOL_ROUNDS} Werkzeugrunden keine Antwort geschrieben.")
+
+        content = message.get("content", "").strip()
+        if not content and message.get("thinking"):
+            raise RuntimeError(
+                f"{self.model} hat nur nachgedacht und keine Antwort geschrieben "
+                f"(Tokenlimit {max_tokens} erreicht). TUTOR_THINK=low setzen oder das Limit erhöhen."
+            )
+        return content
 
 
 class ClaudeClient:
@@ -75,7 +119,10 @@ class ClaudeClient:
         self.model = model
         self.effort = effort
 
-    def complete(self, system: str, messages: list[Message], max_tokens: int = 2000) -> str:
+    def complete(self, system: str, messages: list[Message], max_tokens: int = 2000,
+                 tools: list[dict] | None = None, run_tool: ToolRunner | None = None,
+                 trace: list[dict] | None = None) -> str:
+        # TODO Paket C: tool calling for the API comparison model (tools are ignored for now).
         response = self._client.beta.messages.create(
             model=self.model,
             max_tokens=max(max_tokens, 16000),  # room for the model's thinking before the answer
@@ -98,13 +145,22 @@ class OfflineLLM:
     Judge prompts get `leak_verdict` ("NEIN" = no leak by default).
     """
 
-    def __init__(self, reply: str | None = None, leak_verdict: str = "NEIN") -> None:
+    def __init__(self, reply: str | None = None, leak_verdict: str = "NEIN",
+                 tool_calls: list[tuple[str, dict]] | None = None) -> None:
         self.reply = reply
         self.leak_verdict = leak_verdict
+        self.tool_calls = tool_calls or []  # calls it pretends to make when tools are offered
         self.calls: list[tuple[str, list[Message]]] = []
 
-    def complete(self, system: str, messages: list[Message], max_tokens: int = 2000) -> str:
+    def complete(self, system: str, messages: list[Message], max_tokens: int = 2000,
+                 tools: list[dict] | None = None, run_tool: ToolRunner | None = None,
+                 trace: list[dict] | None = None) -> str:
         self.calls.append((system, messages))
+        if tools and run_tool:
+            for name, arguments in self.tool_calls:
+                result = run_tool(name, arguments)
+                if trace is not None:
+                    trace.append({"tool": name, "arguments": arguments, "result": result})
         if "GUARDRAIL" in system:
             return self.leak_verdict
         if self.reply is not None:
@@ -121,7 +177,8 @@ def make_llm(settings: Settings, role: str = "tutor") -> LLMClient:
     if settings.llm == "offline":
         return OfflineLLM()
     if settings.llm == "ollama":
-        return OllamaClient(model, settings.ollama_url, think=settings.think and role == "tutor")
+        think = settings.think if role == "tutor" else ""
+        return OllamaClient(model, settings.ollama_url, think=think, timeout=settings.timeout)
     if settings.llm == "claude":
         return ClaudeClient()
     raise ValueError(f"Unknown TUTOR_LLM={settings.llm!r}. Use 'ollama', 'claude' or 'offline'.")

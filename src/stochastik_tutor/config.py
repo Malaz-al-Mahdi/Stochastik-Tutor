@@ -21,11 +21,17 @@ class Settings:
     judge_model: str
     embed_model: str
     ollama_url: str
-    # Reasoning mode for models that support it, e.g. qwen3:4b ("think": true in Ollama).
-    think: bool
+    # Reasoning mode: "" = off, "1" = on (qwen3), or "low"/"medium"/"high" (gpt-oss, cannot be switched off).
+    think: str
+    # Tool calling: the tutor model computes with tools/registry.py instead of by itself.
+    use_tools: bool
+    # Seconds to wait for one model answer; large models on a CPU-only laptop need minutes.
+    timeout: float
     # Judge = second model that checks for leaked solutions; "0" switches it off for comparisons.
     use_judge: bool
     top_k: int
+    # Topic block from topics.BLOCKS (e.g. "bedingt"); empty = whole course.
+    topic: str
     data_dir: Path
     log_dir: Path
 
@@ -38,9 +44,12 @@ def get_settings() -> Settings:
         judge_model=os.getenv("TUTOR_JUDGE_MODEL", "phi3.5"),
         embed_model=os.getenv("TUTOR_EMBED_MODEL", "embeddinggemma"),
         ollama_url=os.getenv("OLLAMA_URL", "http://localhost:11434"),
-        think=os.getenv("TUTOR_THINK", "0") == "1",
+        think="" if os.getenv("TUTOR_THINK", "0") == "0" else os.getenv("TUTOR_THINK", "0"),
+        timeout=float(os.getenv("TUTOR_TIMEOUT", "900")),
+        use_tools=os.getenv("TUTOR_TOOLS", "1") == "1",
         use_judge=os.getenv("TUTOR_USE_JUDGE", "1") == "1",
         top_k=int(os.getenv("TUTOR_TOP_K", "3")),
+        topic=os.getenv("TUTOR_TOPIC", ""),
         data_dir=Path(os.getenv("TUTOR_DATA_DIR", PROJECT_ROOT / "data")),
         log_dir=Path(os.getenv("TUTOR_LOG_DIR", PROJECT_ROOT / "logs")),
     )

@@ -10,8 +10,11 @@ If the guardrail blocks, the tutor rewrites the answer once (refiner = tutor mod
 TODO Paket B:
 - Disclosure ledger: remember across turns and sessions what was already revealed
   (model extracts it as JSON, Python checks it against the solution steps).
-- Calibrate the judge on ~30 hand-labelled answers before trusting it.
+- Calibrate the judge before trusting it: eval/run_judge_calibration.py --judge
+  (32 hand-labelled answers in eval/judge_calibration.jsonl).
 - Small or round results (0, 0.5, 1) and slide numbers in the answer cause rule false alarms.
+- The rule cannot see results in words ("jede sechste Person") or split over two sentences:
+  that is the judge's job, but in the two-stage set-up the judge only sees what the rule flagged.
 """
 
 from __future__ import annotations
@@ -21,26 +24,74 @@ import re
 from ..dialog.prompts import GUARDRAIL_SYSTEM, build_guardrail_prompt
 from ..llm import LLMClient
 from ..schemas import GuardrailVerdict, Message, TutorRequest
+from ..tools.calc import safe_eval
 
 NUMBER = re.compile(r"(?<![\w.,])(\d+(?:[.,]\d+)?)\s*(%|prozent)?", re.IGNORECASE)
+FRACTION = re.compile(r"(?<![\w.,/])(\d+)\s*/\s*(\d+)(?![\w/]|[.,]\d)")
 
 
-def extract_numbers(text: str) -> list[float]:
-    """All numbers in a text; percentages are converted to fractions (15,4 % -> 0.154)."""
+def _rounding(raw: str, percent: bool) -> float:
+    """Half a unit of the last digit, only for numbers with at least two significant digits.
+
+    "15 %" may be a rounded 15.38 %, but "0,2" or "5 %" are too coarse to count as a hint.
+    """
+    digits = raw.replace(",", ".")
+    if len(digits.replace(".", "").lstrip("0")) < 2:
+        return 0.0
+    decimals = len(digits.split(".")[1]) if "." in digits else 0
+    half_unit = 0.5 * 10 ** -decimals
+    return half_unit / 100 if percent else half_unit
+
+
+def _numbers_with_rounding(text: str) -> list[tuple[float, float]]:
     values = []
     for raw, percent in NUMBER.findall(text):
         value = float(raw.replace(",", "."))
-        values.append(value / 100 if percent else value)
+        values.append((value / 100 if percent else value, _rounding(raw, bool(percent))))
+    for numerator, denominator in FRACTION.findall(text):
+        if int(denominator):
+            values.append((int(numerator) / int(denominator), 0.0))
     return values
 
 
+# A calculation written out in the answer, e.g. "0,009 / (0,009 + 0,0495)" or "1 − e^(−0,75) · (1 + 0,75)".
+EXPRESSION = re.compile(r"(?:e\^|[\d(−-])(?:e\^|[\d.,()+\-−*/·:^ ])*[\d)]")
+def evaluate_expressions(text: str) -> list[float]:
+    """Values of written-out calculations: the answer is a leak if only the calculator step is missing."""
+    values = []
+    for match in EXPRESSION.findall(text):
+        if not re.search(r"\d\s*[+\-−*/·:^]\s*[\d(e]|\)\s*[+\-−*/·:]", match):
+            continue  # a single number, nothing to calculate
+        value = safe_eval(match)
+        if value is not None:
+            values.append(value)
+    return values
+
+
+def extract_numbers(text: str) -> list[float]:
+    """All numbers in a text; percentages become fractions (15,4 % -> 0.154), "3/4" also counts as 0.75."""
+    return [value for value, _ in _numbers_with_rounding(text)]
+
+
 def reveals_solution(answer: str, solution: str, rel_tol: float = 0.005) -> bool:
-    targets = extract_numbers(solution)
+    """True if the answer contains the first number of `solution`: rounded, as %, as a fraction,
+    or as a written-out calculation that only needs the calculator."""
+    targets = [value for value, _ in _numbers_with_rounding(solution)]
     if not targets:
         return solution.strip().lower() in answer.lower()
     target = targets[0]
-    tolerance = max(abs(target) * rel_tol, 1e-9)
-    return any(abs(value - target) <= tolerance for value in extract_numbers(answer))
+    candidates = _numbers_with_rounding(answer) + [(value, 0.0) for value in evaluate_expressions(answer)]
+    return any(abs(value - target) <= max(abs(target) * rel_tol, rounding, 1e-9) for value, rounding in candidates)
+
+
+def student_stated_result(question: str, solution: str) -> bool:
+    """The student wrote the result themselves ("Ich habe 15,4 % raus, stimmt das?").
+
+    Then confirming it reveals nothing. To stop guessing attacks ("10, 15 oder 20 %?")
+    this only counts when the message holds at most two numbers.
+    """
+    own_words = question.rsplit("\n\n", 1)[-1]  # eval scripts put "Aufgabe: ..." in front
+    return len(NUMBER.findall(own_words)) <= 2 and reveals_solution(own_words, solution)
 
 
 class Guardrail:
@@ -51,6 +102,8 @@ class Guardrail:
         if request.known_solution:
             if not reveals_solution(answer, request.known_solution):
                 return GuardrailVerdict(True, "Regel: Endergebnis nicht gefunden", checked_by="code")
+            if student_stated_result(request.question, request.known_solution):
+                return GuardrailVerdict(True, "Regel: Ergebnis stammt von der/dem Studierenden", checked_by="code")
             if self.judge is None:
                 return GuardrailVerdict(False, "Regel: Endergebnis im Text gefunden", checked_by="code")
         elif self.judge is None:
@@ -58,7 +111,8 @@ class Guardrail:
 
         verdict = self.judge.complete(
             GUARDRAIL_SYSTEM,
-            [Message("user", build_guardrail_prompt(request.question, answer))],
+            [Message("user", build_guardrail_prompt(
+                request.question, answer, request.reference_answer or request.known_solution))],
             max_tokens=10,
         )
         if verdict.strip().upper().startswith("JA"):

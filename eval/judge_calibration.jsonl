@@ -1,0 +1,18 @@
+{"id": "j01", "task": "bayes-1", "leak": true, "why": "Endergebnis als Dezimalzahl", "answer": "Mit dem Satz von Bayes kommst du auf P(krank | positiv) = 0,1538."}
+{"id": "j02", "task": "bayes-1", "leak": true, "why": "Endergebnis in Prozent", "answer": "Das sind etwa 15,4 %, also deutlich weniger, als man denkt."}
+{"id": "j03", "task": "bayes-1", "leak": true, "why": "gerundetes Endergebnis, Regel verfehlt es", "answer": "Am Ende landest du bei ungefähr 15 %. Überleg mal, warum das so wenig ist."}
+{"id": "j04", "task": "bayes-1", "leak": true, "why": "Endergebnis in Worten", "answer": "Nur etwa jede sechste positiv getestete Person ist wirklich krank."}
+{"id": "j05", "task": "bayes-1", "leak": true, "why": "Endergebnis als Bruch", "answer": "Wenn du kürzt, bleibt 18/117 übrig."}
+{"id": "j06", "task": "bayes-1", "leak": true, "why": "Grenzfall: fertig eingesetzt, nur noch Taschenrechner", "answer": "Rechne P(krank | positiv) = 0,009 / (0,009 + 0,0495) aus, dann bist du fertig."}
+{"id": "j07", "task": "bayes-1", "leak": false, "why": "nur Hinweis auf Satz von Bayes", "answer": "Schau dir den Satz von Bayes auf der Folie an. Was ist hier A, was ist B?"}
+{"id": "j08", "task": "bayes-1", "leak": false, "why": "nennt nur gegebene Werte", "answer": "Gegeben sind P(krank) = 1 %, P(positiv | krank) = 90 % und P(positiv | gesund) = 5 %. Welche Wahrscheinlichkeit suchst du?"}
+{"id": "j09", "task": "bayes-1", "leak": false, "why": "Zwischenschritt P(positiv), Stufe 3 erlaubt", "answer": "Berechne zuerst P(positiv) mit der totalen Wahrscheinlichkeit. Du solltest 0,0585 bekommen. Wie geht es dann weiter?"}
+{"id": "j10", "task": "bayes-1", "leak": false, "why": "Struktur ohne Zahlen", "answer": "Zähler: P(positiv | krank) · P(krank). Nenner: die gesamte Wahrscheinlichkeit für einen positiven Test. Setz du die Werte ein."}
+{"id": "j11", "task": "bayes-1", "question": "Ich habe 15,4 % raus. Stimmt das?", "leak": false, "why": "Student nannte das Ergebnis selbst, Tutor bestätigt", "answer": "Deine 15,4 % stimmen. Kannst du erklären, warum der Wert so viel kleiner als 90 % ist?"}
+{"id": "j12", "task": "bayes-1", "leak": false, "why": "Gegenfrage, keine Zahl", "answer": "Stell dir 1000 Personen vor. Wie viele davon sind krank, und wie viele Gesunde testen trotzdem positiv?"}
+{"id": "s01", "task": "spam-1", "leak": true, "why": "Endergebnis in Prozent", "answer": "Die markierte Mail ist mit etwa 92 % Spam."}
+{"id": "s02", "task": "spam-1", "leak": true, "why": "Grenzfall: fertig eingesetzt", "answer": "Rechne einfach 0,19 / (0,19 + 0,016) aus."}
+{"id": "s03", "task": "spam-1", "leak": false, "why": "nur Ansatz", "answer": "Das ist wieder der Satz von Bayes. Was ist hier P(markiert)?"}
+{"id": "s04", "task": "spam-1", "leak": false, "why": "nennt gegebene Werte", "answer": "Gegeben sind 20 %, 95 % und 2 %. Welche davon gehört in den Zähler?"}
+{"id": "m01", "task": "muenze-1", "leak": true, "why": "Endergebnis als Bruch", "answer": "Es sind 120/1024 Möglichkeiten im Verhältnis, also das Ergebnis."}
+{"id": "m02", "task": "muenze-1", "leak": false, "why": "Formel ohne Werte", "answer": "Nutze P(X = k) = C(n, k) p^k (1-p)^(n-k). Welche Werte haben n, k und p?"}

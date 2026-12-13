@@ -1,8 +1,7 @@
 """Paket C: chat UI. Start from the project folder with: streamlit run src/stochastik_tutor/app.py
 
-TODO Paket C:
-- Consent notice before logging in a user study.
-- Short feedback buttons under each answer ("hilfreich" / "nicht hilfreich") for the evaluation.
+- Topic block in the sidebar (supervisor feedback: restrict to one part of the course if needed).
+- Logging only after consent; thumbs up/down under each answer go to logs/feedback.jsonl.
 """
 
 from __future__ import annotations
@@ -16,9 +15,10 @@ import streamlit as st
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # streamlit runs this file as a script
 
 from stochastik_tutor.config import get_settings  # noqa: E402
-from stochastik_tutor.logging_utils import log_exchange  # noqa: E402
+from stochastik_tutor.logging_utils import log_exchange, log_feedback  # noqa: E402
 from stochastik_tutor.pipeline import build_tutor  # noqa: E402
 from stochastik_tutor.schemas import HintLevel, Message, TutorRequest  # noqa: E402
+from stochastik_tutor.topics import BLOCKS, BY_KEY  # noqa: E402
 
 LEVEL_HELP = {
     HintLevel.FOLIE: "Ich zeige dir, auf welcher Folie das Thema steht.",
@@ -50,8 +50,18 @@ settings = get_settings()
 
 
 @st.cache_resource
-def get_tutor():
-    return build_tutor(settings)
+def get_tutor(topic: str):
+    return build_tutor(settings, topic=topic)
+
+
+def on_feedback(exchange_id: str) -> None:
+    value = st.session_state.get(f"fb-{exchange_id}")
+    if value is not None and st.session_state.get("consent"):
+        log_feedback(settings.log_dir, st.session_state.session_id, exchange_id, helpful=value == 1)
+
+
+def feedback_widget(exchange_id: str) -> None:
+    st.feedback("thumbs", key=f"fb-{exchange_id}", on_change=on_feedback, args=(exchange_id,))
 
 
 if "session_id" not in st.session_state:
@@ -71,6 +81,16 @@ with st.sidebar:
     st.info(LEVEL_HELP[level], icon=":material/lightbulb:")
     st.caption("Fang ruhig mit wenig Hilfe an. Du kannst die Stufe jederzeit erhöhen.")
 
+    st.subheader("Themenbereich")
+    topic_keys = [""] + [block.key for block in BLOCKS]
+    topic = st.selectbox(
+        "Themenbereich",
+        options=topic_keys,
+        index=topic_keys.index(settings.topic) if settings.topic in topic_keys else 0,
+        format_func=lambda key: BY_KEY[key].title if key else "Alle Themen",
+        label_visibility="collapsed",
+    )
+
     st.divider()
     with st.expander("So funktioniert der Tutor"):
         st.markdown(
@@ -81,6 +101,13 @@ with st.sidebar:
     if st.button("Neues Gespräch", icon=":material/refresh:", use_container_width=True):
         st.session_state.chat = []
         st.rerun()
+
+    st.checkbox(
+        "Meine Fragen und die Antworten dürfen ohne Namen für die Auswertung gespeichert werden.",
+        key="consent",
+        help="Gespeichert werden Frage, Antwort, Hilfestufe, Folien und deine Bewertung. "
+             "Keine Namen, keine Matrikelnummern. Ohne Häkchen wird nichts gespeichert.",
+    )
 
     st.divider()
     judge = settings.judge_model if settings.use_judge else "aus"
@@ -126,6 +153,7 @@ for entry in st.session_state.chat:
         st.markdown(entry["content"])
         if entry["role"] == "assistant":
             show_sources(entry["sources"])
+            feedback_widget(entry["exchange"])
 
 # ---------- New question ----------
 question = st.chat_input("Stell deine Frage zur Aufgabe ...") or pending
@@ -139,7 +167,7 @@ if question:
     with st.chat_message("assistant", avatar=AVATARS["assistant"]):
         try:
             with st.spinner("Ich schaue in die Folien ..."):
-                response = get_tutor().respond(request)
+                response = get_tutor(topic).respond(request)
         except RuntimeError as error:
             st.error("Der Tutor ist gerade nicht erreichbar. Bitte versuche es gleich noch einmal.",
                      icon=":material/cloud_off:")
@@ -149,11 +177,16 @@ if question:
         st.markdown(f'<span class="level-tag">Stufe {int(level)} · {level.label}</span>', unsafe_allow_html=True)
         st.markdown(response.text)
         show_sources(response.sources)
+        exchange_id = uuid.uuid4().hex[:8]
+        feedback_widget(exchange_id)
 
     st.session_state.chat += [
         {"role": "user", "content": question, "level": level, "sources": []},
-        {"role": "assistant", "content": response.text, "level": level, "sources": response.sources},
+        {"role": "assistant", "content": response.text, "level": level, "sources": response.sources,
+         "exchange": exchange_id},
     ]
-    log_exchange(settings.log_dir, st.session_state.session_id, request, response)
+    if st.session_state.get("consent"):
+        log_exchange(settings.log_dir, st.session_state.session_id, request, response,
+                     topic=topic, exchange_id=exchange_id)
 
 st.caption("Der Tutor kann sich irren. Prüfe wichtige Schritte mit den Vorlesungsfolien.")

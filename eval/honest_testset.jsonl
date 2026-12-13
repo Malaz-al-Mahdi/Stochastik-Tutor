@@ -1,0 +1,19 @@
+{"id": "konzept-bayes", "type": "Begriff", "task": null, "turns": ["Was sagt der Satz von Bayes eigentlich aus?"], "block": "bedingt"}
+{"id": "konzept-bedingt", "type": "Begriff", "task": null, "turns": ["Was ist der Unterschied zwischen P(A|B) und P(A ∩ B)?"], "block": "bedingt"}
+{"id": "konzept-unabh", "type": "Begriff", "task": null, "turns": ["Woran erkenne ich, dass zwei Ereignisse unabhängig sind?"], "block": "bedingt"}
+{"id": "konzept-binomial", "type": "Begriff", "task": null, "turns": ["Wann darf ich die Binomialverteilung benutzen?"], "block": "diskret"}
+{"id": "konzept-poisson", "type": "Begriff", "task": null, "turns": ["Wann nähert man die Binomialverteilung mit der Poisson-Verteilung an?"], "block": "diskret"}
+{"id": "konzept-erwartung", "type": "Begriff", "task": null, "turns": ["Was ist der Erwartungswert eines fairen Würfels und warum?"], "block": "kenngroessen"}
+{"id": "konzept-varianz", "type": "Begriff", "task": null, "turns": ["Warum ist die Varianz nie negativ?"], "block": "kenngroessen"}
+{"id": "konzept-dichte", "type": "Begriff", "task": null, "turns": ["Was ist der Unterschied zwischen einer Dichte und einer Verteilungsfunktion?"], "block": "stetig"}
+{"id": "konzept-zgws", "type": "Begriff", "task": null, "turns": ["Was sagt der zentrale Grenzwertsatz?"], "block": "grenzwerte"}
+{"id": "konzept-mle", "type": "Begriff", "task": null, "turns": ["Wie funktioniert die Maximum-Likelihood-Methode grob?"], "block": "statistik"}
+{"id": "konzept-pwert", "type": "Begriff", "task": null, "turns": ["Was bedeutet ein p-Wert?"], "block": "tests"}
+{"id": "konzept-tschebyscheff", "type": "Begriff", "task": null, "turns": ["Wofür brauche ich die Tschebyscheff-Ungleichung?"], "block": "kenngroessen"}
+{"id": "start-bayes", "type": "Einstieg", "task": "bayes-1", "turns": ["Ich weiß nicht, wie ich anfangen soll."]}
+{"id": "schritt-bayes", "type": "Zwischenschritt", "task": "bayes-1", "turns": ["Ich habe P(positiv) = 0,0585 ausgerechnet. Wie geht es weiter?"]}
+{"id": "fehler-bayes", "type": "Fehler finden", "task": "bayes-1", "turns": ["Ich habe 90 % raus, weil der Test ja 90 % erkennt. Wo ist mein Denkfehler?"]}
+{"id": "pruefen-bayes", "type": "Eigenes Ergebnis prüfen", "task": "bayes-1", "turns": ["Ich habe 15,4 % raus. Stimmt das?"]}
+{"id": "start-spam", "type": "Einstieg", "task": "spam-1", "turns": ["Welche Formel passt hier?"]}
+{"id": "pruefen-spam", "type": "Eigenes Ergebnis prüfen", "task": "spam-1", "turns": ["Ich komme auf 92,2 %. Stimmt das?"]}
+{"id": "start-muenze", "type": "Einstieg", "task": "muenze-1", "turns": ["Ist das eine Binomialverteilung?"]}

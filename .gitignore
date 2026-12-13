@@ -15,3 +15,5 @@ data/chroma/
 
 # Logs can contain what students typed
 logs/
+# Kursaufgaben mit Lösungen (Repo ist öffentlich), nur lokal teilen
+eval/private/

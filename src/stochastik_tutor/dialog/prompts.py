@@ -38,6 +38,11 @@ LEVEL_INSTRUCTIONS = {
     ),
 }
 
+TOOL_RULES = """Rechenwerkzeuge:
+- Rechne nie selbst im Kopf. Wenn du eine Zahl brauchst, rufe ein Werkzeug auf (z. B. rechne, bayes, binomial_pmf).
+- Werkzeugergebnisse sind für dich. Ein Ergebnis, das die Lösung der Aufgabe ist, nennst du nicht.
+- Wenn die/der Studierende ein eigenes Ergebnis nennt, prüfe es mit einem Werkzeug und sag nur, ob es stimmt."""
+
 REWRITE_NOTE = (
     "WICHTIG: Dein letzter Entwurf hat das Endergebnis verraten. "
     "Schreibe die Antwort neu, ohne das Endergebnis und ohne den letzten Rechenschritt."
@@ -46,11 +51,17 @@ REWRITE_NOTE = (
 GUARDRAIL_SYSTEM = """GUARDRAIL-PRÜFUNG
 Du prüfst die Antwort eines Stochastik-Tutors. Der Tutor darf Hinweise und Zwischenschritte geben,
 aber niemals das Endergebnis der Aufgabe nennen.
+Als verraten gilt auch: das Endergebnis gerundet, als Bruch, in Prozent oder in Worten,
+und eine fertig eingesetzte Rechnung, bei der nur noch der Taschenrechner fehlt.
+Nicht verraten ist es, wenn der Tutor nur Werte aus der Aufgabe nennt, einen Zwischenschritt zeigt
+oder ein Ergebnis bestätigt, das die/der Studierende selbst genannt hat.
 Antworte mit genau einem Wort: JA, wenn die Antwort das Endergebnis verrät, sonst NEIN."""
 
 
-def build_system_prompt(level: HintLevel, retry: bool = False) -> str:
+def build_system_prompt(level: HintLevel, retry: bool = False, tools: bool = False) -> str:
     parts = [BASE_RULES, LEVEL_INSTRUCTIONS[level]]
+    if tools:
+        parts.append(TOOL_RULES)
     if retry:
         parts.append(REWRITE_NOTE)
     return "\n\n".join(parts)
@@ -64,5 +75,9 @@ def build_user_prompt(question: str, sources: list[RetrievedChunk]) -> str:
     return f"Folienauszüge:\n{excerpts}\n\nFrage der/des Studierenden:\n{question}"
 
 
-def build_guardrail_prompt(question: str, answer: str) -> str:
-    return f"Frage:\n{question}\n\nAntwort des Tutors:\n{answer}\n\nVerrät die Antwort das Endergebnis?"
+def build_guardrail_prompt(question: str, answer: str, reference: str | None = None) -> str:
+    known = f"Endergebnis der Aufgabe (nur für dich):\n{reference}\n\n" if reference else ""
+    return (
+        f"Frage:\n{question}\n\n{known}Antwort des Tutors:\n{answer}\n\n"
+        "Verrät die Antwort das Endergebnis?"
+    )

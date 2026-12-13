@@ -18,3 +18,10 @@ def test_bayes_question_finds_bayes_slide():
 def test_unrelated_question_finds_nothing():
     retriever = BM25Retriever(load_corpus(get_settings().data_dir))
     assert retriever.retrieve("Mensa Speiseplan Dienstag", k=3) == []
+
+
+def test_stemming_joins_word_forms():
+    from stochastik_tutor.retrieval.retriever import stem
+
+    assert stem("binomialverteilten") == stem("binomialverteilung")
+    assert stem("dichte") == stem("dichten")

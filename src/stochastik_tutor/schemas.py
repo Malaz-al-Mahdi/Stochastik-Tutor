@@ -69,6 +69,9 @@ class TutorRequest:
     # Optional: the known final result of an exercise (e.g. "0.154").
     # If set, the guardrail can check deterministically that the answer does not reveal it.
     known_solution: str | None = None
+    # Optional: the full reference answer (may hold several values or a formula).
+    # Only the judge sees it; the rule uses known_solution.
+    reference_answer: str | None = None
 
 
 @dataclass(frozen=True)
@@ -85,3 +88,4 @@ class TutorResponse:
     sources: list[RetrievedChunk]
     verdict: GuardrailVerdict
     regenerated: bool = False   # True if the first draft was blocked and rewritten
+    tool_calls: list[dict] = field(default_factory=list)  # {"tool", "arguments", "result"} per call

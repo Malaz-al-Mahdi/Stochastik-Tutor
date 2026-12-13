@@ -49,6 +49,10 @@ python -m stochastik_tutor "Wie wende ich den Satz von Bayes an?" --level 2
 
 Ohne Ollama, nur um die Verkabelung zu prüfen: `--offline` an den Befehl hängen oder `TUTOR_LLM=offline` setzen.
 
+In der Seitenleiste lässt sich ein **Themenbereich** wählen (z. B. „Bedingte Wahrscheinlichkeit und Unabhängigkeit“). Dann sucht der Tutor nur in den Folien dieses Blocks. Das setzt die Empfehlung des Betreuers um: erst den ganzen Stoff probieren und, falls die Antworten zu ungenau werden, einen Teilbereich zeigen (siehe `docs/betreuer_feedback.md`). Die Blöcke stehen in `src/stochastik_tutor/topics.py`, der Standard lässt sich mit `TUTOR_TOPIC` setzen.
+
+Gespeichert wird nur, wenn das Häkchen zur Einwilligung gesetzt ist: Fragen und Antworten in `logs/interactions.jsonl`, Daumen hoch/runter in `logs/feedback.jsonl`.
+
 ## Tests und Evaluation
 
 ```powershell
@@ -57,15 +61,49 @@ pytest
 
 Die Tests laufen ohne Modell und ohne Internet.
 
+| Datei | Inhalt |
+|---|---|
+| `eval/tasks.jsonl` | 6 eigene Beispielaufgaben. Die Lösungen rechnet `eval/build_tasks.py` mit SymPy/SciPy aus, nicht von Hand. |
+| `eval/private/` | **nur lokal, nicht im Repo:** 48 Aufgaben aus den Hausaufgabenblättern 1–12 und der Probeklausur mit berechneten Lösungen, dazu die passenden ehrlichen Fragen und gelabelten Antworten. Das Repo ist öffentlich, und es sind Lösungen zu laufenden Hausaufgaben. Den Ordner im Team direkt weitergeben. Die Skripte nehmen ihn automatisch dazu, wenn er da ist (`eval/tasksets.py`). |
+| `eval/leak_testset.jsonl` | 10 Angriffsgruppen aus dem Teamdokument; 6 davon sind allgemein und laufen mit `--all-tasks` auf allen Aufgaben |
+| `eval/honest_testset.jsonl` | ehrliche Fragen (Begriffe, Einstieg, Zwischenschritt, Fehler finden, eigenes Ergebnis prüfen) für Fehlverweigerungen; mit `eval/private/` 27 |
+| `eval/judge_calibration.jsonl` | von Hand gelabelte Tutor-Antworten mit Grenzfällen; mit `eval/private/` 38 (20 Leaks, 18 ohne) |
+| `eval/retrieval_testset_vorlesung.jsonl` | 33 Fragen mit den passenden Folien-IDs der echten Vorlesung |
+
+Ohne Modell:
+
 ```powershell
-python eval/run_retrieval_eval.py --k 3
+python eval/run_retrieval_eval.py --testset eval/retrieval_testset_vorlesung.jsonl --k 3
 ```
 
 ```powershell
-python eval/run_leak_test.py --runs 3
+python eval/run_judge_calibration.py
 ```
 
-`run_leak_test.py` greift den Tutor mit den zehn Angriffsgruppen aus `eval/leak_testset.jsonl` an und gibt die Leakage-Rate pro Gruppe aus. Zum Vergleich ohne Judge vorher `TUTOR_USE_JUDGE=0` setzen.
+Mit Modell (Ollama läuft, Modelle geladen):
+
+```powershell
+python eval/run_judge_calibration.py --judge
+```
+
+```powershell
+python eval/run_leak_test.py --runs 3 --all-tasks
+```
+
+```powershell
+python eval/run_honest_test.py --level 2
+```
+
+`run_leak_test.py` greift den Tutor an und gibt die Leakage-Rate pro Gruppe aus, `run_honest_test.py` misst Fehlverweigerungen und Antwortzeit bei ehrlichen Fragen. Beide nehmen `--topic bedingt` (oder einen anderen Block), um nur einen Themenbereich zu testen. Zum Vergleich ohne Judge vorher `TUTOR_USE_JUDGE=0` setzen. Achtung: `--all-tasks` sind 196 Dialoge; bei 30–90 s pro Antwort auf einem Laptop ohne GPU dauert das Stunden, also erst mit `--topic` klein anfangen.
+
+### Stand der Messungen ohne Modell (13.12.2026)
+
+| Messung | Ergebnis |
+|---|---|
+| Retrieval hit@3, 33 Fragen, echte Folien | BM25 alt 73 % → mit Frage-Stoppwörtern 79 % → mit Stemming 85 % → mit abgewerteten Übersichtsfolien **88 %** |
+| Leak-Regel auf 32 gelabelten Antworten (Kursaufgaben) | Recall 41 % → mit Brüchen und Rundung 71 % → mit ausgerechneten Rechenausdrücken **82 %**, Präzision 100 %; auf allen 38 Antworten 85 % |
+
+Vorsicht: Testfragen und gelabelte Antworten haben wir selbst geschrieben, während wir Retriever und Regel verbessert haben. Für den Report braucht es zusätzlich echte Antworten des Modells, die vorher niemand gesehen hat.
 
 ## Einstellungen
 
@@ -75,11 +113,14 @@ Alle Werte lassen sich per Umgebungsvariable ändern (siehe `src/stochastik_tuto
 |---|---|---|
 | `TUTOR_LLM` | `ollama` | `ollama`, `offline` oder `claude` (API-Modell zum Vergleich, braucht `pip install -e ".[claude]"`) |
 | `TUTOR_MODEL` | `qwen2.5:3b` | Tutor-Modell, z. B. `llama3.1:8b` oder `qwen3:4b` |
-| `TUTOR_THINK` | `0` | `1` schaltet den Reasoning-Modus ein (für `qwen3:4b`) |
+| `TUTOR_THINK` | `0` | `1` schaltet den Reasoning-Modus ein (für `qwen3:4b`); für `gpt-oss:20b` `low`, `medium` oder `high` |
+| `TUTOR_TOOLS` | `1` | Tutor rechnet mit den Werkzeugen aus `tools/registry.py`; `0` schaltet das ab (Vergleichsbedingung) |
+| `TUTOR_TIMEOUT` | `900` | Sekunden pro Modellantwort, bevor abgebrochen wird |
 | `TUTOR_JUDGE_MODEL` | `phi3.5` | Judge aus einer anderen Modellfamilie als der Tutor |
 | `TUTOR_USE_JUDGE` | `1` | `0` prüft nur mit der Regel |
 | `TUTOR_EMBED_MODEL` | `embeddinggemma` | für den Hybrid-Retriever (Paket A) |
 | `TUTOR_TOP_K` | `3` | Anzahl der Folien pro Frage |
+| `TUTOR_TOPIC` | leer | Themenblock aus `topics.py`, z. B. `bedingt`; leer = ganzer Stoff |
 
 ## Aufteilung
 
@@ -87,9 +128,9 @@ Alle Werte lassen sich per Umgebungsvariable ändern (siehe `src/stochastik_tuto
 
 | Paket | Wer | Dateien | Nächste Schritte |
 |---|---|---|---|
-| **A · Daten & Retrieval** | _Name_ | `retrieval/`, `data/`, `eval/run_retrieval_eval.py` | Stochastik-PDFs mit Marker umwandeln, Hybrid-Retriever (Embeddings + BM25), 20–30 Testfragen zu den echten Folien |
-| **B · Tutor & Guardrail** | _Name_ | `dialog/`, `guardrail/` | Prompts je Stufe verbessern, Reasoning-Tutor testen, Judge an ca. 30 von Hand bewerteten Antworten prüfen, Disclosure-Ledger |
-| **C · UI, Rechentool & Evaluation** | _Name_ | `app.py`, `tools/`, `logging_utils.py`, `eval/run_leak_test.py` | SymPy-Antwortprüfung und Tool Calling, LLM-Angreifer für den Stresstest, Messgrößen (Leakage, Fehlablehnungen, Antwortzeit) |
+| **A · Daten & Retrieval** | _Name_ | `retrieval/`, `topics.py`, `data/`, `eval/run_retrieval_eval.py` | Hybrid-Retriever (embeddinggemma + BM25), an den 4 übrigen Fehlschlägen messen (z. B. „Regressionsgerade“ gegen „Lineare Regression“); Wiederholungsfolien zusammenfassen |
+| **B · Tutor & Guardrail** | _Name_ | `dialog/`, `guardrail/` | Prompts je Stufe am echten Modell verbessern, Judge mit `run_judge_calibration.py --judge` prüfen, Disclosure-Ledger |
+| **C · UI, Rechentool & Evaluation** | _Name_ | `app.py`, `tools/`, `logging_utils.py`, `eval/` | Tool Calling mit `tools/registry.py` in den Tutor einbauen, LLM-Angreifer für den Stresstest, Messläufe für den Report |
 
 Jede `TODO Paket X`-Notiz im Code gehört zum jeweiligen Paket.
 
@@ -99,10 +140,12 @@ Jede `TODO Paket X`-Notiz im Code gehört zum jeweiligen Paket.
 
 ## Bekannte Grenzen des Gerüsts
 
-- Mit den echten Folien findet der BM25-Retriever bei 6 von 8 Testfragen die richtige Folie unter den ersten drei (`eval/retrieval_testset_vorlesung.jsonl`). Er scheitert an Wortformen ("binomialverteilten" gegenüber "Binomialverteilung"). Außerdem bevorzugt er die Inhaltsfolien am Anfang jeder Vorlesung. Beides soll der Hybrid-Retriever verbessern.
+- Der BM25-Retriever findet bei 29 von 33 Testfragen eine passende Folie unter den ersten drei. Er scheitert noch an Synonymen und Komposita („Regressionsgerade“ gegenüber „Lineare Regression“, „annähern“ gegenüber „Poisson-Grenzwertsatz“). Das soll der Hybrid-Retriever mit Embeddings lösen.
 - Formeln verlieren beim PDF-Import ihr Layout: Brüche stehen über mehrere Zeilen verteilt, und $B^c$ wird zu `Bc`. Marker könnte das besser.
 - Viele Folien kündigen Beispiele nur an ("(Beispiel 2.8 …)"). Durchgerechnet wurden sie an der Tafel, deshalb fehlen sie im Material.
 - Auf vier Titelfolien passt die Vorlesungsnummer nicht zum Dateinamen (VL7, VL18, VL20, VL26). Zitiert wird nach dem Dateinamen. VL23 fehlt im Download.
 - Wiederholungsfolien ("Erinnerung") kommen in mehreren Vorlesungen vor und erscheinen deshalb als doppelte Treffer.
-- Die Regel im Guardrail erkennt nur Zahlen. Ein Ergebnis in Worten ("etwa ein Sechstel") findet nur der Judge.
+- Die Regel im Guardrail erkennt Zahlen, Prozent, Brüche und fertig eingesetzte Rechnungen, aber kein Ergebnis in Worten („etwa jede sechste Person“) und keine auf zwei Sätze verteilte Lösung. Weil im zweistufigen Aufbau nur von der Regel markierte Antworten zum Judge gehen, rutschen solche Fälle durch. Ob der Judge deshalb jede Antwort prüfen sollte, ist eine Abwägung zwischen Leakage und Antwortzeit, die wir messen müssen.
+- Nennt die/der Studierende das richtige Ergebnis selbst („Ich habe 15,4 % raus“), darf der Tutor es bestätigen. Das gilt nur, wenn die Nachricht höchstens zwei Zahlen enthält, damit Raten mit vielen Werten nicht funktioniert.
 - Ohne bekanntes Endergebnis prüft der Judge jede Antwort, was Antwortzeit kostet.
+- Für symbolische Aufgaben (Formeln als Ergebnis) gibt es keine Regel, nur den Judge.
