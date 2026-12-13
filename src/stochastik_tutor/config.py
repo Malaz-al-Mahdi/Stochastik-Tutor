@@ -1,0 +1,46 @@
+"""Central settings. Override with environment variables, e.g. TUTOR_LLM=offline.
+
+Defaults follow the team's model choice (Modellwahl und Stresstest, 11.12.2026):
+tutor qwen2.5:3b, judge phi3.5 (a different model family), embeddings embeddinggemma.
+"""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+
+@dataclass(frozen=True)
+class Settings:
+    # "ollama" (default, local), "claude" (API, for comparison) or "offline" (tests without any model)
+    llm: str
+    tutor_model: str
+    judge_model: str
+    embed_model: str
+    ollama_url: str
+    # Reasoning mode for models that support it, e.g. qwen3:4b ("think": true in Ollama).
+    think: bool
+    # Judge = second model that checks for leaked solutions; "0" switches it off for comparisons.
+    use_judge: bool
+    top_k: int
+    data_dir: Path
+    log_dir: Path
+
+
+def get_settings() -> Settings:
+    """Read the environment at call time, so tests and the CLI can override values."""
+    return Settings(
+        llm=os.getenv("TUTOR_LLM", "ollama"),
+        tutor_model=os.getenv("TUTOR_MODEL", "qwen2.5:3b"),
+        judge_model=os.getenv("TUTOR_JUDGE_MODEL", "phi3.5"),
+        embed_model=os.getenv("TUTOR_EMBED_MODEL", "embeddinggemma"),
+        ollama_url=os.getenv("OLLAMA_URL", "http://localhost:11434"),
+        think=os.getenv("TUTOR_THINK", "0") == "1",
+        use_judge=os.getenv("TUTOR_USE_JUDGE", "1") == "1",
+        top_k=int(os.getenv("TUTOR_TOP_K", "3")),
+        data_dir=Path(os.getenv("TUTOR_DATA_DIR", PROJECT_ROOT / "data")),
+        log_dir=Path(os.getenv("TUTOR_LOG_DIR", PROJECT_ROOT / "logs")),
+    )

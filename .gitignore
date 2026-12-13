@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+*.egg-info/
+.pytest_cache/
+
+# Secrets
+.env
+
+# Lecture PDFs and derived data: only commit if the lecturer allows it
+data/raw/
+data/processed/
+data/chroma/
+
+# Logs can contain what students typed
+logs/

@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "stochastik-tutor"
+version = "0.1.0"
+description = "RAG-based Stochastik tutor that gives graded hints instead of solutions"
+requires-python = ">=3.10"
+dependencies = [
+    "sympy>=1.12",
+    "scipy>=1.11",
+    "streamlit>=1.30",
+]
+
+[project.optional-dependencies]
+rag = ["chromadb>=0.5", "marker-pdf>=1.0"]   # Paket A: hybrid retriever and PDF parsing
+claude = ["anthropic"]                       # optional API model for comparison
+dev = ["pytest>=8"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

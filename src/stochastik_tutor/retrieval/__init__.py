@@ -1,0 +1,1 @@
+"""Paket A: Daten & Retrieval."""

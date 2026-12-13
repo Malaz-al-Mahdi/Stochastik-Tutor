@@ -1,0 +1,5 @@
+{"question": "Wie rechne ich P(krank | positiv) aus, wenn ich Sensitivität und Prävalenz kenne?", "expected": ["v2-f9"]}
+{"question": "Wie bekomme ich die Wahrscheinlichkeit für ein positives Testergebnis insgesamt?", "expected": ["v2-f7"]}
+{"question": "Was ist der Unterschied zwischen unabhängig und disjunkt?", "expected": ["v3-f4"]}
+{"question": "Wie groß ist die Varianz, wenn ich n-mal würfle und Sechsen zähle?", "expected": ["v4-f8"]}
+{"question": "Wie standardisiere ich eine normalverteilte Zufallsvariable?", "expected": ["v5-f3"]}
