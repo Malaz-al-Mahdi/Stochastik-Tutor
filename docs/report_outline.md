@@ -11,7 +11,7 @@ Page budget in brackets. Numbers marked **[measure]** come from the scripts in `
 - Goal: a tutor grounded in the course's own slides that gives graded help but never the final result.
 - Contributions:
   1. A RAG tutor with four help levels (slide, hint, partial step, full approach without result).
-  2. A two-stage leak guardrail (deterministic rule + LLM judge from another model family).
+  2. A leak guardrail: a deterministic rule that blocks known results, plus an LLM judge from another model family for exercises without a numeric result.
   3. A stress test with 10 attack groups, an honest-learner set for false refusals, and a hand-labelled judge calibration set.
   4. Running fully local on student hardware (Ollama, small models).
 
@@ -31,7 +31,8 @@ Page budget in brackets. Numbers marked **[measure]** come from the scripts in `
 - Guardrail:
   - rule: numbers, percentages, fractions, rounding, written-out calculations; exception when the student stated the result.
   - judge: different model family, sees the reference answer, JA/NEIN.
-  - design trade-off: judge only on rule-flagged answers (fast) vs. on every answer (safer).
+  - design decision: a rule hit blocks and the judge cannot overrule it; the judge checks only exercises without a numeric result. Reason: in the model comparison (14.12.) phi4-mini cleared all five leaks the rule had found.
+  - open trade-off: judge also on rule-free answers (catches results in words) vs. answer time.
 - Exact computation tools (SciPy/SymPy) instead of model arithmetic; tool calling **[if done]**.
 - Topic blocks (supervisor feedback): restrict retrieval to one part of the course.
 - Privacy: local models, logging only after consent, no course material in the repository.

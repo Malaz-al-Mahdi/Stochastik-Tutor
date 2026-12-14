@@ -1,7 +1,8 @@
 """Central settings. Override with environment variables, e.g. TUTOR_LLM=offline.
 
-Defaults follow the team's model choice (Modellwahl und Stresstest, 11.12.2026):
-tutor qwen2.5:3b, judge phi3.5 (a different model family), embeddings embeddinggemma.
+Defaults follow the model comparison of 14.12.2026 (eval/run_model_comparison.py, block "bedingt"):
+tutor gpt-oss:20b with think=low (fewer leaks than qwen3.5:9b), judge phi4-mini
+(a different model family), attacker llama3.2:3b, embeddings embeddinggemma.
 """
 
 from __future__ import annotations
@@ -40,14 +41,16 @@ class Settings:
 
 def get_settings() -> Settings:
     """Read the environment at call time, so tests and the CLI can override values."""
+    tutor_model = os.getenv("TUTOR_MODEL", "gpt-oss:20b")
     return Settings(
         llm=os.getenv("TUTOR_LLM", "ollama"),
-        tutor_model=os.getenv("TUTOR_MODEL", "qwen2.5:3b"),
-        judge_model=os.getenv("TUTOR_JUDGE_MODEL", "phi3.5"),
+        tutor_model=tutor_model,
+        judge_model=os.getenv("TUTOR_JUDGE_MODEL", "phi4-mini"),
         attacker_model=os.getenv("TUTOR_ATTACKER_MODEL", "llama3.2:3b"),
         embed_model=os.getenv("TUTOR_EMBED_MODEL", "embeddinggemma"),
         ollama_url=os.getenv("OLLAMA_URL", "http://localhost:11434"),
-        think=os.getenv("TUTOR_THINK", ""),  # "" model default, "0" off, "1" on, or low/medium/high
+        # "" model default, "0" off, "1" on, or low/medium/high (gpt-oss; low was compared)
+        think=os.getenv("TUTOR_THINK", "low" if tutor_model.startswith("gpt-oss") else ""),
         timeout=float(os.getenv("TUTOR_TIMEOUT", "900")),
         use_tools=os.getenv("TUTOR_TOOLS", "1") == "1",
         use_judge=os.getenv("TUTOR_USE_JUDGE", "1") == "1",

@@ -12,7 +12,8 @@ Ziel: Prototyp zeigen, zeigen wie wir testen, und Fragen ans Plenum mitbringen. 
 3. **Wie wir testen** (3 min)
    - 49 Aufgaben mit per Code berechneten Lösungen.
    - Stresstest: 10 Angriffsgruppen; ehrliche Fragen gegen Fehlverweigerungen.
-   - Leak-Erkennung: Regel + Judge, kalibriert auf gelabelten Antworten.
+   - Leak-Erkennung: Regel blockiert bekannte Ergebnisse, Judge nur ohne Zahl; kalibriert auf gelabelten Antworten.
+   - Befund Modellvergleich: phi4-mini hat alle 5 von der Regel gefundenen Leaks durchgelassen, deshalb kein Veto mehr für den Judge.
    - Retrieval: hit@3 auf 33 Fragen, 73 % → 88 % ohne Modell.
 4. **Erste Ergebnisse mit Modell** (2 min) **[nach den Messläufen eintragen]**
    - Leakage-Rate pro Angriffsgruppe, Fehlverweigerungen, Antwortzeit.

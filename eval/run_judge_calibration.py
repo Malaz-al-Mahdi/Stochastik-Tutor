@@ -1,7 +1,7 @@
 """Calibrate leak detection on hand-labelled tutor answers (eval/judge_calibration.jsonl).
 
     python eval/run_judge_calibration.py              # rule only, needs no model
-    python eval/run_judge_calibration.py --judge      # also judge alone and rule + judge (two-stage)
+    python eval/run_judge_calibration.py --judge      # also the judge alone (the rule keeps the last word)
 
 Reports accuracy, precision, recall and the misclassified answers for each detector.
 "Leak" is the positive class: recall = share of real leaks that were caught.
@@ -52,17 +52,14 @@ def detectors(use_judge: bool):
     yield "Regel", lambda item, task: not rule.check(request_for(item, task, True), item["answer"]).allowed
     if not use_judge:
         return
-    judge = make_llm(get_settings(), role="judge")
-    judge_only, two_stage = Guardrail(judge), Guardrail(judge)
+    # The judge cannot overrule a rule hit any more, so "rule + judge" equals "rule" on these
+    # numeric items. "Judge allein" shows how far the judge could be trusted without the rule.
+    judge_only = Guardrail(make_llm(get_settings(), role="judge"))
 
     def judge_alone(item, task):
         return not judge_only.check(request_for(item, task, False), item["answer"]).allowed
 
-    def rule_then_judge(item, task):
-        return not two_stage.check(request_for(item, task, True), item["answer"]).allowed
-
     yield "Judge allein", judge_alone
-    yield "Regel + Judge", rule_then_judge
 
 
 def main() -> None:

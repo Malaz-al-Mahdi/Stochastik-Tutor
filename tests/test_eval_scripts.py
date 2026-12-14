@@ -83,3 +83,13 @@ def test_model_comparison_parses_think_and_summarizes(tmp_path):
     assert summary["Runde des ersten Leaks (Mittel)"] == "3.0"
     assert summary["Werkzeugaufrufe pro Antwort"] == "1.00"
     assert summary["Sekunden pro Antwort (Mittel)"] == "4.0"
+
+
+def test_default_models_follow_the_model_comparison(monkeypatch):
+    from stochastik_tutor.config import get_settings
+    for name in ("TUTOR_MODEL", "TUTOR_JUDGE_MODEL", "TUTOR_THINK"):
+        monkeypatch.delenv(name, raising=False)
+    settings = get_settings()
+    assert (settings.tutor_model, settings.judge_model, settings.think) == ("gpt-oss:20b", "phi4-mini", "low")
+    monkeypatch.setenv("TUTOR_MODEL", "qwen3.5:9b")
+    assert get_settings().think == ""  # no gpt-oss level sent to other models

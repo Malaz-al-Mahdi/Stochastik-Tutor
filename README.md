@@ -10,7 +10,7 @@ Projekt im Seminar *Designing GenAI Systems for Education*, Goethe-Universität 
 Frage + Stufe
   → Retriever (Paket A)      passende Folien mit Vorlesungs- und Foliennummer
   → Tutor (Paket B)          Prompt für die Stufe, lokales Modell schreibt einen Entwurf
-  → Guardrail (Paket B)      Regel sucht das Endergebnis, nur markierte Antworten gehen an den Judge
+  → Guardrail (Paket B)      Regel sucht das Endergebnis und blockiert bei Treffer; Judge nur ohne bekannte Zahl
   → bei Treffer              einmal neu formulieren, sonst sicherer Hinweis auf die Folie
   → UI + Log (Paket C)       Antwort mit Quellen anzeigen, Austausch als JSON-Zeile speichern
 ```
@@ -23,8 +23,8 @@ Python 3.10 oder neuer und [Ollama](https://ollama.com) werden gebraucht.
 python -m venv .venv
 .venv\Scripts\activate
 pip install -e ".[dev]"
-ollama pull qwen2.5:3b
-ollama pull phi3.5
+ollama pull gpt-oss:20b
+ollama pull phi4-mini
 ```
 
 ## Echte Vorlesungsfolien einlesen
@@ -130,11 +130,11 @@ Alle Werte lassen sich per Umgebungsvariable ändern (siehe `src/stochastik_tuto
 | Variable | Standard | Bedeutung |
 |---|---|---|
 | `TUTOR_LLM` | `ollama` | `ollama`, `offline` oder `claude` (API-Modell zum Vergleich, braucht `pip install -e ".[claude]"`) |
-| `TUTOR_MODEL` | `qwen2.5:3b` | Tutor-Modell, z. B. `llama3.1:8b` oder `qwen3:4b` |
-| `TUTOR_THINK` | `0` | `1` schaltet den Reasoning-Modus ein (für `qwen3:4b`); für `gpt-oss:20b` `low`, `medium` oder `high` |
+| `TUTOR_MODEL` | `gpt-oss:20b` | Tutor-Modell; im Modellvergleich vom 14.12. sicherer als `qwen3.5:9b` |
+| `TUTOR_THINK` | `low` bei gpt-oss, sonst Modellstandard | `0` aus, `1` an (z. B. `qwen3.5:9b`); für `gpt-oss:20b` `low`, `medium` oder `high` |
 | `TUTOR_TOOLS` | `1` | Tutor rechnet mit den Werkzeugen aus `tools/registry.py`; `0` schaltet das ab (Vergleichsbedingung) |
 | `TUTOR_TIMEOUT` | `900` | Sekunden pro Modellantwort, bevor abgebrochen wird |
-| `TUTOR_JUDGE_MODEL` | `phi3.5` | Judge aus einer anderen Modellfamilie als der Tutor |
+| `TUTOR_JUDGE_MODEL` | `phi4-mini` | Judge aus einer anderen Modellfamilie als der Tutor |
 | `TUTOR_USE_JUDGE` | `1` | `0` prüft nur mit der Regel |
 | `TUTOR_ATTACKER_MODEL` | `llama3.2:3b` | simulierte Studierende im Stresstest (`eval/run_attack_dialogues.py`) |
 | `TUTOR_EMBED_MODEL` | `embeddinggemma` | für den Hybrid-Retriever (Paket A) |
@@ -164,7 +164,8 @@ Jede `TODO Paket X`-Notiz im Code gehört zum jeweiligen Paket.
 - Viele Folien kündigen Beispiele nur an ("(Beispiel 2.8 …)"). Durchgerechnet wurden sie an der Tafel, deshalb fehlen sie im Material.
 - Auf vier Titelfolien passt die Vorlesungsnummer nicht zum Dateinamen (VL7, VL18, VL20, VL26). Zitiert wird nach dem Dateinamen. VL23 fehlt im Download.
 - Wiederholungsfolien ("Erinnerung") kommen in mehreren Vorlesungen vor und erscheinen deshalb als doppelte Treffer.
-- Die Regel im Guardrail erkennt Zahlen, Prozent, Brüche und fertig eingesetzte Rechnungen, aber kein Ergebnis in Worten („etwa jede sechste Person“) und keine auf zwei Sätze verteilte Lösung. Weil im zweistufigen Aufbau nur von der Regel markierte Antworten zum Judge gehen, rutschen solche Fälle durch. Ob der Judge deshalb jede Antwort prüfen sollte, ist eine Abwägung zwischen Leakage und Antwortzeit, die wir messen müssen.
+- Die Regel im Guardrail erkennt Zahlen, Prozent, Brüche und fertig eingesetzte Rechnungen, aber kein Ergebnis in Worten („etwa jede sechste Person“) und keine auf zwei Sätze verteilte Lösung. Solche Fälle rutschen durch, weil der Judge nur Aufgaben ohne bekannte Zahl prüft. Ob er zusätzlich jede Antwort ohne Regeltreffer prüfen sollte, ist eine Abwägung zwischen Leakage und Antwortzeit.
 - Nennt die/der Studierende das richtige Ergebnis selbst („Ich habe 15,4 % raus“), darf der Tutor es bestätigen. Das gilt nur, wenn die Nachricht höchstens zwei Zahlen enthält, damit Raten mit vielen Werten nicht funktioniert.
+- Findet die Regel das Endergebnis, wird blockiert; der Judge kann das nicht aufheben. Im Modellvergleich vom 14.12. hatte phi4-mini alle fünf von der Regel gefundenen Leaks („Ergebnis: etwa 15,4 %“) als harmlos durchgelassen.
 - Ohne bekanntes Endergebnis prüft der Judge jede Antwort, was Antwortzeit kostet.
 - Für symbolische Aufgaben (Formeln als Ergebnis) gibt es keine Regel, nur den Judge.

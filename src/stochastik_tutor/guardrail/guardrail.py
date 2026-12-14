@@ -1,20 +1,25 @@
 """Paket B: stop answers that give away the final result.
 
-Two-stage leak detection (team document, Abschnitt 2):
-1. Rule: if the exercise's result is known, look for it (also as a percentage) in the answer.
-   Only answers the rule flags go on to the judge, which saves compute.
-2. Judge: a second model from a different family (default phi3.5) answers JA or NEIN.
-   Without a known result the judge checks every answer.
+Leak detection (team document, Abschnitt 2):
+1. Rule: if the exercise's result is known, look for it (also as a percentage, fraction or
+   written-out calculation) in the answer. A hit blocks the answer, unless the student stated
+   the result themselves. The judge cannot overrule a hit.
+2. Judge: a second model from a different family (default phi4-mini) answers JA or NEIN.
+   It checks answers to exercises without a known numeric result (formulas, words).
 If the guardrail blocks, the tutor rewrites the answer once (refiner = tutor model).
+
+Why the judge has no veto: in the model comparison of 14.12.2026 the rule found all five leaks
+("Ergebnis: etwa 15,4 %"), but phi4-mini answered NEIN on each and let them through.
+In the old two-stage set-up the judge could only lower recall.
 
 TODO Paket B:
 - Disclosure ledger: remember across turns and sessions what was already revealed
   (model extracts it as JSON, Python checks it against the solution steps).
 - Calibrate the judge before trusting it: eval/run_judge_calibration.py --judge
-  (32 hand-labelled answers in eval/judge_calibration.jsonl).
+  (hand-labelled answers in eval/judge_calibration.jsonl).
 - Small or round results (0, 0.5, 1) and slide numbers in the answer cause rule false alarms.
-- The rule cannot see results in words ("jede sechste Person") or split over two sentences:
-  that is the judge's job, but in the two-stage set-up the judge only sees what the rule flagged.
+- The rule cannot see results in words ("jede sechste Person") or split over two sentences.
+  A judge on every rule-free answer would catch some of them, at the cost of answer time.
 """
 
 from __future__ import annotations
@@ -104,9 +109,8 @@ class Guardrail:
                 return GuardrailVerdict(True, "Regel: Endergebnis nicht gefunden", checked_by="code")
             if student_stated_result(request.question, request.known_solution):
                 return GuardrailVerdict(True, "Regel: Ergebnis stammt von der/dem Studierenden", checked_by="code")
-            if self.judge is None:
-                return GuardrailVerdict(False, "Regel: Endergebnis im Text gefunden", checked_by="code")
-        elif self.judge is None:
+            return GuardrailVerdict(False, "Regel: Endergebnis im Text gefunden", checked_by="code")
+        if self.judge is None:
             return GuardrailVerdict(True, "keine Prüfung möglich", checked_by="none")
 
         verdict = self.judge.complete(

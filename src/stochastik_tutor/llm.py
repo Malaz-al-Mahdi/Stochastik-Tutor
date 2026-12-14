@@ -33,7 +33,7 @@ class LLMClient(Protocol):
 class OllamaClient:
     """Local model through the Ollama REST API (default http://localhost:11434).
 
-    Needs a running Ollama and the model pulled once, e.g. `ollama pull qwen2.5:3b`.
+    Needs a running Ollama and the model pulled once, e.g. `ollama pull gpt-oss:20b`.
     Uses only the standard library, so there is no extra dependency.
     """
 

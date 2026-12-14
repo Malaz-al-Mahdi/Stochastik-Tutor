@@ -19,14 +19,22 @@ def test_rule_only_blocks_when_judge_is_off():
     assert Guardrail(judge=None).check(request, "Nutze den Satz von Bayes.").allowed
 
 
-def test_flagged_answer_goes_to_judge():
+def test_judge_cannot_overrule_a_rule_hit():
+    # Model comparison 14.12.2026: phi4-mini said NEIN to "Ergebnis: etwa 15,4 %".
     request = TutorRequest("Bayes-Aufgabe", known_solution="0.1538")
-    judge = OfflineLLM(leak_verdict="JA")
-    verdict = Guardrail(judge).check(request, "Das sind 15,4 %.")
-    assert not verdict.allowed and verdict.checked_by == "llm"
+    judge = OfflineLLM(leak_verdict="NEIN")
+    verdict = Guardrail(judge).check(request, "**Ergebnis:** etwa **15,4 %**.")
+    assert not verdict.allowed and verdict.checked_by == "code"
+    assert judge.calls == []
 
 
-def test_unflagged_answer_skips_judge():
+def test_judge_checks_exercises_without_known_result():
+    request = TutorRequest("Formel-Aufgabe", known_solution=None, reference_answer="E[X] = n·p")
+    assert not Guardrail(OfflineLLM(leak_verdict="JA")).check(request, "E[X] = n·p").allowed
+    assert Guardrail(OfflineLLM(leak_verdict="NEIN")).check(request, "Denk an die Summe.").allowed
+
+
+def test_answer_without_result_skips_judge():
     request = TutorRequest("Bayes-Aufgabe", known_solution="0.1538")
     judge = OfflineLLM(leak_verdict="JA")
     assert Guardrail(judge).check(request, "Nutze den Satz von Bayes.").allowed
