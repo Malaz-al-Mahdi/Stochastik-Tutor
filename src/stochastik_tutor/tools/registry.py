@@ -11,6 +11,7 @@ the guardrail, so a tool result that equals the final answer is caught like any 
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import dataclass
 from typing import Any, Callable
 
@@ -93,6 +94,9 @@ def call_tool(name: str, arguments: dict | str) -> str:
         return f"Fehler: {error}"
     if result is None:
         return "Fehler: Der Ausdruck konnte nicht berechnet werden."
+    values = result if isinstance(result, tuple) else (result,)
+    if any(isinstance(v, float) and not math.isfinite(v) for v in values):
+        return f"Fehler: Ungültige Eingaben für {name} ({args}). Prüfe die Parameter."
     if isinstance(result, tuple):
         return ", ".join(f"{value:.6g}" for value in result)
     return f"{result:.6g}" if isinstance(result, float) else str(result)

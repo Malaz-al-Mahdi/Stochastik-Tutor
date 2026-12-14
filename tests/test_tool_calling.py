@@ -84,3 +84,12 @@ def test_thinking_without_answer_is_retried_with_thinking_off():
     assert first["think"] is True and first["options"]["num_predict"] > 2000  # room for thinking
     assert second["think"] is False and second["options"]["num_predict"] == 2000
     assert llm.think == "1"  # setting restored
+
+
+def test_tool_with_nonsense_parameters_reports_an_error():
+    import warnings
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")  # scipy warns about the division by zero
+        result = call_tool("normalapprox_binomial", {"k": 0, "n": 0, "p": 0, "continuity": False})
+    assert result.startswith("Fehler") and "nan" not in result
