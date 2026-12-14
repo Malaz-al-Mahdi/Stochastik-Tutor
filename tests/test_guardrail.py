@@ -48,6 +48,20 @@ def test_rule_finds_fractions_rounding_and_calculations():
     assert reveals_solution("Nur noch e^(−3) · (1 + 3) ausrechnen.", "0.1991")
 
 
+
+def test_rule_reads_latex_calculations():
+    # Missed in the model comparison of 14.12.2026: set-up calculations written in LaTeX.
+    assert reveals_solution(r"$$P(K|T^+) = \frac{0{,}009}{0{,}0585}\,.$$", "0.1538")
+    assert reveals_solution(r"$$\dfrac{0,95 \cdot 0,2}{0,95 \cdot 0,2 + 0,02 \cdot 0,8}$$", "0.9223")
+    assert reveals_solution(r"$$\frac{\frac{18}{1000}}{\frac{117}{1000}}$$", "0.1538")
+    assert reveals_solution(r"Jetzt fehlt nur noch $\frac{18}{117}$.", "0.1538")
+    assert reveals_solution(r"$1 - e^{-3} \cdot (1 + 3)$", "0.8009")
+
+
+def test_rule_ignores_latex_formulas_without_numbers():
+    assert not reveals_solution(r"$$P(A|B) = \frac{P(B|A)\,P(A)}{P(B)}$$", "0.1538")
+    assert not reveals_solution(r"Setze $P(K) = 0{,}01$ und $P(T^+|K) = 0{,}9$ ein.", "0.1538")
+
 def test_rule_ignores_coarse_given_values():
     assert not reveals_solution("Der Anteil Spam ist 0,2, also 40 von 200 Mails.", "0.1538")
     assert not reveals_solution("P(K) = 1 %, Sensitivität 90 %, Fehlalarm 5 %.", "0.1538")

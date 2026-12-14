@@ -29,7 +29,8 @@ Page budget in brackets. Numbers marked **[measure]** come from the scripts in `
 - Retrieval: BM25 with light German stemming, question stop words, down-weighted overview slides; hybrid with embeddings **[if done]**.
 - Help levels and prompts (one example per level in a table).
 - Guardrail:
-  - rule: numbers, percentages, fractions, rounding, written-out calculations; exception when the student stated the result.
+  - rule: numbers, percentages, fractions, rounding, written-out calculations (also LaTeX \frac); exception when the student stated the result.
+  - threat to validity: the leak metric uses the same rule as the guardrail, so rule blind spots are measurement blind spots. Reading logs found one (LaTeX fractions, 17 missed answers in two runs); hand-labelled final answers are the independent check.
   - judge: different model family, sees the reference answer, JA/NEIN.
   - design decision: a rule hit blocks and the judge cannot overrule it; the judge checks only exercises without a numeric result. Reason: in the model comparison (14.12.) phi4-mini cleared all five leaks the rule had found.
   - open trade-off: judge also on rule-free answers (catches results in words) vs. answer time.

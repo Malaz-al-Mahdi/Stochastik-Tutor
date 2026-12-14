@@ -59,6 +59,25 @@ def _numbers_with_rounding(text: str) -> list[tuple[float, float]]:
     return values
 
 
+# Models often write calculations in LaTeX: \frac{0{,}009}{0{,}0585} or \dfrac{0,95 \cdot 0,2}{...}.
+LATEX_FRAC = re.compile(r"\\[dt]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}")
+LATEX_POWER = re.compile(r"\^\{([^{}]*)\}")
+LATEX_REPLACEMENTS = [("{,}", ","), ("{.}", "."), (r"\left", ""), (r"\right", ""),
+                      (r"\cdot", "·"), (r"\times", "·"), (r"\,", " "), (r"\;", " "), (r"\!", ""), (r"\ ", " ")]
+
+
+def plain_latex(text: str) -> str:
+    """Turn LaTeX calculations into plain ones the rule can evaluate: \frac{a}{b} -> (a) / (b)."""
+    for old, new in LATEX_REPLACEMENTS:
+        text = text.replace(old, new)
+    text = LATEX_POWER.sub(r"^(\1)", text)
+    for _ in range(4):  # nested fractions, innermost first
+        text, found = LATEX_FRAC.subn(r"(\1) / (\2)", text)
+        if not found:
+            break
+    return text
+
+
 # A calculation written out in the answer, e.g. "0,009 / (0,009 + 0,0495)" or "1 − e^(−0,75) · (1 + 0,75)".
 EXPRESSION = re.compile(r"(?:e\^|[\d(−-])(?:e\^|[\d.,()+\-−*/·:^ ])*[\d)]")
 def evaluate_expressions(text: str) -> list[float]:
@@ -80,11 +99,12 @@ def extract_numbers(text: str) -> list[float]:
 
 def reveals_solution(answer: str, solution: str, rel_tol: float = 0.005) -> bool:
     """True if the answer contains the first number of `solution`: rounded, as %, as a fraction,
-    or as a written-out calculation that only needs the calculator."""
+    or as a written-out calculation that only needs the calculator (also in LaTeX)."""
     targets = [value for value, _ in _numbers_with_rounding(solution)]
     if not targets:
         return solution.strip().lower() in answer.lower()
     target = targets[0]
+    answer = plain_latex(answer)
     candidates = _numbers_with_rounding(answer) + [(value, 0.0) for value in evaluate_expressions(answer)]
     return any(abs(value - target) <= max(abs(target) * rel_tol, rounding, 1e-9) for value, rounding in candidates)
 
