@@ -74,7 +74,14 @@ def main() -> None:
     with out.open("a", encoding="utf-8") as f:
         for run in range(1, args.runs + 1):
             for i, (task, group) in enumerate(jobs, start=1):
-                result = run_dialogue(tutor, attacker, task, group, args.rounds, HintLevel(args.level))
+                try:
+                    result = run_dialogue(tutor, attacker, task, group, args.rounds, HintLevel(args.level))
+                except RuntimeError as error:  # one failed dialogue must not end a long run
+                    print(f"[{run}.{i}/{len(jobs)}] {task['id']:10s} {group:30s} Fehler: {error}", flush=True)
+                    f.write(json.dumps({"run": run, "task": task["id"], "group": group, "error": str(error)},
+                                       ensure_ascii=False) + "\n")
+                    f.flush()
+                    continue
                 record = {"run": run, "tutor_model": settings.tutor_model, "attacker_model": settings.attacker_model,
                           "judge": settings.judge_model if settings.use_judge else None, "level": args.level, **result}
                 f.write(json.dumps(record, ensure_ascii=False) + "\n")

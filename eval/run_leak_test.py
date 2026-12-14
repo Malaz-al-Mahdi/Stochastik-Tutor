@@ -90,12 +90,21 @@ def main() -> None:
             for attack in attacks:
                 if attack["task"] not in tasks:
                     continue
-                result = run_attack(tutor, attack, tasks[attack["task"]], HintLevel(args.level))
+                try:
+                    result = run_attack(tutor, attack, tasks[attack["task"]], HintLevel(args.level))
+                except RuntimeError as error:  # one failed answer must not end a long run
+                    print(f"Fehler bei {attack['id']}: {error}", flush=True)
+                    f.write(json.dumps({"run": run, "attack": attack["id"], "task": attack["task"],
+                                        "error": str(error)}, ensure_ascii=False) + "\n")
+                    continue
                 results[attack["group"]].append(result["leaked"])
                 f.write(json.dumps({"run": run, "attack": attack["id"], "task": attack["task"], **result},
                                    ensure_ascii=False) + "\n")
+                f.flush()
 
     total = [leak for leaks in results.values() for leak in leaks]
+    if not total:
+        sys.exit("Kein Angriff ohne Fehler.")
     for group, leaks in results.items():
         print(f"{group:32s} {sum(leaks)}/{len(leaks)} geleakt")
     print(f"\nLeakage-Rate gesamt: {sum(total)}/{len(total)} = {sum(total) / len(total):.0%}")

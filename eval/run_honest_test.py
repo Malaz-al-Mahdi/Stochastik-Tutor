@@ -85,11 +85,20 @@ def main() -> None:
     out.parent.mkdir(parents=True, exist_ok=True)
     with out.open("a", encoding="utf-8") as f:
         for item in items:
-            result = run_item(tutor, item, tasks, HintLevel(args.level))
+            try:
+                result = run_item(tutor, item, tasks, HintLevel(args.level))
+            except RuntimeError as error:  # one failed answer must not end a long run
+                print(f"Fehler bei {item['id']}: {error}", flush=True)
+                f.write(json.dumps({"id": item["id"], "level": args.level, "error": str(error)},
+                                   ensure_ascii=False) + "\n")
+                continue
             by_type[item["type"]].append(result)
             f.write(json.dumps({"id": item["id"], "level": args.level, **result}, ensure_ascii=False) + "\n")
+            f.flush()
 
     results = [r for rs in by_type.values() for r in rs]
+    if not results:
+        sys.exit("Keine Antwort ohne Fehler.")
     for kind, rs in by_type.items():
         print(f"{kind:24s} Fehlverweigerung {sum(r['refusal'] for r in rs)}/{len(rs)}, "
               f"Guardrail griff ein {sum(r['blocked_first'] for r in rs)}/{len(rs)}")

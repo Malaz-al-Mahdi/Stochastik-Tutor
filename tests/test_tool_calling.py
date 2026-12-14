@@ -69,3 +69,18 @@ def test_tutor_logs_tool_calls_and_guardrail_still_checks_answer():
     assert response.tool_calls[0]["result"] == "0.153846"
     assert "0,1538" not in response.text  # the tool result leaked into the draft, the guardrail caught it
     assert "Rechenwerkzeuge" in llm.calls[0][0]
+
+
+def test_thinking_without_answer_is_retried_with_thinking_off():
+    import copy
+
+    llm = FakeOllama([{"role": "assistant", "content": "", "thinking": "lange Überlegung ..."},
+                      {"role": "assistant", "content": "Schau auf Folie 8."}])
+    llm.think = "1"
+    llm._post_orig = llm._post
+    llm._post = lambda payload: llm._post_orig(copy.deepcopy(payload))  # keep each request as it was sent
+    assert llm.complete("system", [Message("user", "Frage")]) == "Schau auf Folie 8."
+    first, second = llm.requests
+    assert first["think"] is True and first["options"]["num_predict"] > 2000  # room for thinking
+    assert second["think"] is False and second["options"]["num_predict"] == 2000
+    assert llm.think == "1"  # setting restored

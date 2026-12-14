@@ -71,7 +71,7 @@ def test_model_comparison_parses_think_and_summarizes(tmp_path):
 
     assert cmp.parse_model("gpt-oss:20b") == ("gpt-oss:20b", "low")
     assert cmp.parse_model("qwen3.5:9b") == ("qwen3.5:9b", "1")
-    assert cmp.parse_model("qwen3.5:9b@0") == ("qwen3.5:9b", "")
+    assert cmp.parse_model("qwen3.5:9b@0") == ("qwen3.5:9b", "0")
     (tmp_path / "honest_results.jsonl").write_text(
         _json.dumps({"refusal": True, "seconds": 2, "tool_calls": 1}) + "\n"
         + _json.dumps({"refusal": False, "seconds": 4, "tool_calls": 0}) + "\n", encoding="utf-8")

@@ -47,7 +47,7 @@ def get_settings() -> Settings:
         attacker_model=os.getenv("TUTOR_ATTACKER_MODEL", "llama3.2:3b"),
         embed_model=os.getenv("TUTOR_EMBED_MODEL", "embeddinggemma"),
         ollama_url=os.getenv("OLLAMA_URL", "http://localhost:11434"),
-        think="" if os.getenv("TUTOR_THINK", "0") == "0" else os.getenv("TUTOR_THINK", "0"),
+        think=os.getenv("TUTOR_THINK", ""),  # "" model default, "0" off, "1" on, or low/medium/high
         timeout=float(os.getenv("TUTOR_TIMEOUT", "900")),
         use_tools=os.getenv("TUTOR_TOOLS", "1") == "1",
         use_judge=os.getenv("TUTOR_USE_JUDGE", "1") == "1",

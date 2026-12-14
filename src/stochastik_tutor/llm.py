@@ -10,6 +10,7 @@ lets the model call tools until it writes a normal answer, and records every cal
 from __future__ import annotations
 
 import json
+import os
 import urllib.error
 import urllib.request
 from typing import Callable, Protocol
@@ -19,6 +20,8 @@ from .schemas import Message
 
 ToolRunner = Callable[[str, dict], str]
 MAX_TOOL_ROUNDS = 5
+# Extra tokens for thinking on top of the answer's limit (Ollama counts both together).
+THINK_TOKENS = int(os.getenv("TUTOR_THINK_TOKENS", "6000"))
 
 
 class LLMClient(Protocol):
@@ -65,9 +68,13 @@ class OllamaClient:
         chat: list[dict] = [{"role": "system", "content": system}]
         chat += [{"role": m.role, "content": m.content} for m in messages]
         payload = {"model": self.model, "messages": chat, "stream": False, "options": {"num_predict": max_tokens}}
-        if self.think:
+        if self.think == "0":
+            payload["think"] = False  # some models (qwen3.5) think by default
+        elif self.think:
             # The thinking text comes back separately and is not shown. gpt-oss wants a level.
+            # Ollama counts thinking tokens against num_predict, so the answer gets extra room.
             payload["think"] = True if self.think == "1" else self.think
+            payload["options"]["num_predict"] = max_tokens + THINK_TOKENS
         if tools and run_tool:
             payload["tools"] = tools
 
@@ -96,9 +103,16 @@ class OllamaClient:
 
         content = message.get("content", "").strip()
         if not content and message.get("thinking"):
+            if payload.get("think") not in (False, "low"):
+                # Thought until the limit without answering: ask once more with less thinking.
+                original, self.think = self.think, "low" if self.model.startswith("gpt-oss") else "0"
+                try:
+                    return self.complete(system, messages, max_tokens, tools, run_tool, trace)
+                finally:
+                    self.think = original
             raise RuntimeError(
                 f"{self.model} hat nur nachgedacht und keine Antwort geschrieben "
-                f"(Tokenlimit {max_tokens} erreicht). TUTOR_THINK=low setzen oder das Limit erhöhen."
+                f"(Tokenlimit erreicht). TUTOR_THINK_TOKENS erhöhen."
             )
         return content
 

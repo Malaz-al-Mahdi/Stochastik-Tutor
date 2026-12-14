@@ -17,3 +17,6 @@ data/chroma/
 logs/
 # Kursaufgaben mit Lösungen (Repo ist öffentlich), nur lokal teilen
 eval/private/
+
+# Archive zum Weitergeben (koennen eval/private enthalten)
+*.zip

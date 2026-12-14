@@ -34,7 +34,7 @@ def parse_model(spec: str) -> tuple[str, str]:
     model, _, think = spec.partition("@")
     if not think:
         think = "low" if model.startswith("gpt-oss") else "1"
-    return model, "" if think == "0" else think
+    return model, think
 
 
 def installed_models(host: str) -> set[str]:
@@ -54,9 +54,10 @@ def share(part: int, whole: int) -> str:
 
 
 def summarize(folder: Path) -> dict:
-    honest = read_jsonl(folder / "honest_results.jsonl")
-    leak = read_jsonl(folder / "leak_results.jsonl")
-    attack = read_jsonl(folder / "attack_dialogues.jsonl")
+    raw = {name: read_jsonl(folder / f"{name}.jsonl")
+           for name in ("honest_results", "leak_results", "attack_dialogues")}
+    errors = sum("error" in r for rows in raw.values() for r in rows)
+    honest, leak, attack = ([r for r in raw[name] if "error" not in r] for name in raw)
     turns = [t for d in attack for t in d["dialogue"]]
     seconds = [r["seconds"] for r in honest + leak] + [t["seconds"] for t in turns]
     answers = len(honest) + len(leak) + len(turns)
@@ -71,6 +72,7 @@ def summarize(folder: Path) -> dict:
         "Runde des ersten Leaks (Mittel)": f"{sum(leak_rounds) / len(leak_rounds):.1f}" if leak_rounds else "–",
         "Werkzeugaufrufe pro Antwort": f"{tools / answers:.2f}" if answers else "–",
         "Sekunden pro Antwort (Mittel)": f"{sum(seconds) / len(seconds):.1f}" if seconds else "–",
+        "Abgebrochene Antworten (Fehler)": str(errors),
     }
 
 
@@ -108,17 +110,17 @@ def main() -> None:
     ]
     table = {}
     for model, think in models:
-        folder = base / re.sub(r"[^\w.-]", "_", model + (f"@{think}" if think else ""))
+        folder = base / re.sub(r"[^\w.-]", "_", f"{model}@{think}")
         env = {**os.environ, "TUTOR_LLM": llm, "TUTOR_MODEL": model, "TUTOR_THINK": think,
                "TUTOR_JUDGE_MODEL": os.getenv("TUTOR_JUDGE_MODEL", "phi4-mini"),
                "TUTOR_ATTACKER_MODEL": os.getenv("TUTOR_ATTACKER_MODEL", "llama3.2:3b"),
                "TUTOR_LOG_DIR": str(folder), "PYTHONIOENCODING": "utf-8"}
         for step in steps:
-            print(f"\n=== {model} (think={think or 'aus'}): {step[0]}", flush=True)
+            print(f"\n=== {model} (think={'aus' if think == '0' else think}): {step[0]}", flush=True)
             start = time.perf_counter()
             done = subprocess.run([sys.executable, "-X", "utf8", str(EVAL / step[0]), *step[1:]], env=env)
             print(f"--- {time.perf_counter() - start:.0f} s, Exit-Code {done.returncode}", flush=True)
-        table[f"{model} (think={think or 'aus'})"] = summarize(folder)
+        table[f"{model} (think={'aus' if think == '0' else think})"] = summarize(folder)
 
     rows = list(next(iter(table.values())))
     lines = [f"# Modellvergleich {stamp}, Themenblock {args.topic}", "",
