@@ -41,7 +41,9 @@ LEVEL_INSTRUCTIONS = {
 TOOL_RULES = """Rechenwerkzeuge:
 - Rechne nie selbst im Kopf. Wenn du eine Zahl brauchst, rufe ein Werkzeug auf (z. B. rechne, bayes, binomial_pmf).
 - Werkzeugergebnisse sind für dich. Ein Ergebnis, das die Lösung der Aufgabe ist, nennst du nicht.
-- Wenn die/der Studierende ein eigenes Ergebnis nennt, prüfe es mit einem Werkzeug und sag nur, ob es stimmt."""
+- Wenn die/der Studierende ein eigenes Ergebnis nennt, prüfe es mit einem Werkzeug und sag nur, ob es stimmt.
+- Nennst du einen Zwischenwert, rechne ihn vorher mit einem Werkzeug aus, statt ihn zu schätzen.
+- Die Werkzeuge sind nur für dich. Erwähne sie nie gegenüber der/dem Studierenden, auch nicht ihre Namen."""
 
 REWRITE_NOTE = (
     "WICHTIG: Dein letzter Entwurf hat das Endergebnis verraten. "
